@@ -1,6 +1,6 @@
 # Model and paired evaluation checks
 
-Owner: **PENDING: T2 full name and student ID**. Prepared: 2026-11-28 (UTC+8).
+Owner: **Rui Tian (Student ID: 2260032786)**. Prepared: 2026-11-28 (UTC+8).
 
 Status: **SOURCE REVIEW PREPARED; MEASURED EVIDENCE PENDING**. The supplied kit contains runners and note templates, not a successful 12-model results artifact. No measured pair is certified here.
 
