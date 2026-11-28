@@ -1,0 +1,83 @@
+name: Transformer reproduction
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_extension:
+        description: Also run the 2,500-pair experiment on the same machine
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.15"
+          architecture: arm64
+
+      - name: Install and record the environment
+        run: |
+          python -m pip install -r requirements-week2.txt
+          python -m pip check
+          mkdir -p actions-results/environment
+          python -m pip freeze > actions-results/environment/packages.txt
+          {
+            git rev-parse HEAD
+            sw_vers
+            uname -m
+            sysctl -n machdep.cpu.brand_string
+            python --version
+            echo "Runner image: ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+            echo "Actions run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > actions-results/environment/runner.txt
+
+      - name: Restore the frozen Week 2 package from this commit
+        run: |
+          mkdir -p data/week2
+          for file in manifest.json audit.json train.jsonl valid.jsonl test.jsonl tokenizer.model tokenizer.vocab tokenizer_input.txt; do
+            git show "HEAD:data/$file" > "data/week2/$file"
+          done
+          echo "b2d8da359415e5c094fb2ea7a96e63ef572d3550fca133bbe601f5908074e270  data/week2/manifest.json" | shasum -a 256 -c -
+          python -m week2.check_setup --full
+          python -m unittest discover -s tests -p 'test_week2*.py' -v
+
+      - name: Train all six baseline models on this runner
+        run: |
+          if [[ -e runs/week2/h1_s11/eval/metrics.json || -e runs/week2/h8_s11/eval/metrics.json || -e runs/presentation ]]; then
+            echo "Expected a fresh checkout without previous run outputs."
+            exit 1
+          fi
+          python reproduce_heads.py train 5000
+          python reproduce_heads.py report baseline actions-results/baseline
+          cat actions-results/baseline/paired.csv
+          cat actions-results/baseline/gains.csv
+
+      - name: Train all six extension models on this runner
+        if: inputs.include_extension
+        run: |
+          python reproduce_heads.py prepare
+          python reproduce_heads.py train 2500
+          python reproduce_heads.py report all actions-results/full
+          cat actions-results/full/extension.csv
+
+      - name: Save results, predictions and environment
+        uses: actions/upload-artifact@v4
+        with:
+          name: transformer-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            actions-results/
+            runs/presentation/*/*/eval/valid.ids.txt
+            runs/presentation/*/*/eval/valid.pred.de
+          if-no-files-found: error
