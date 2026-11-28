@@ -1,0 +1,87 @@
+name: Week 4 subset check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.15"
+          architecture: arm64
+
+      - name: Install and record the environment
+        run: |
+          python -m pip install -r requirements-week2.txt
+          python -m pip check
+          mkdir -p actions-results/environment
+          python -m pip freeze > actions-results/environment/packages.txt
+          {
+            git rev-parse HEAD
+            sw_vers
+            uname -m
+            sysctl -n machdep.cpu.brand_string
+            python --version
+            echo "Runner image: ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+            echo "Actions run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > actions-results/environment/runner.txt
+
+      - name: Restore the frozen Week 2 package from this commit
+        run: |
+          mkdir -p data/week2
+          for file in manifest.json audit.json train.jsonl valid.jsonl test.jsonl tokenizer.model tokenizer.vocab tokenizer_input.txt; do
+            git show "HEAD:data/$file" > "data/week2/$file"
+          done
+          echo "b2d8da359415e5c094fb2ea7a96e63ef572d3550fca133bbe601f5908074e270  data/week2/manifest.json" | shasum -a 256 -c -
+          python -m week2.check_setup --full
+          python -m unittest discover -s tests -p 'test_week2*.py' -v
+
+      - name: Prepare and verify the 2500-pair training subset
+        run: |
+          python reproduce_heads.py prepare
+          python - <<'PYTHON'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          def info(root):
+              m = json.loads((root / "manifest.json").read_text())
+              return {"counts": m["counts"], "manifest_sha256": hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest(),
+                      "files_sha256": m["files"]}
+
+          parent = info(Path("data/week2"))
+          subset = info(Path("data/presentation_2500"))
+          record = {"parent": parent, "subset": subset, "subset_seed": 11}
+          print(json.dumps(record, indent=2))
+          Path("actions-results/data-check.json").write_text(json.dumps(record, indent=2))
+          PYTHON
+
+      - name: Run both 20-update trials
+        run: |
+          for heads in 1 8; do
+            run="runs/smoke/h${heads}_s11"
+            python -m week2.train --config data/presentation_2500/cpu.json --heads "$heads" --seed 11 --steps 20 --out "$run"
+            python -m week2.evaluate --checkpoint "$run/final.pt" --limit 50 --out "$run/eval"
+          done
+
+      - name: Upload the smoke-test evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: subset-check-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            actions-results/
+            runs/smoke/*/eval/metrics.json
+            runs/smoke/*/resolved_config.json
+          if-no-files-found: error
