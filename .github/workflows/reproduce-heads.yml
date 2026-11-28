@@ -70,6 +70,12 @@ jobs:
           python reproduce_heads.py prepare
           python reproduce_heads.py train 2500
           python reproduce_heads.py report all actions-results/full
+          {
+            echo '### Full-study paired BLEU gains'
+            echo '```csv'
+            cat actions-results/full/gains.csv
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           cat actions-results/full/extension.csv
 
       - name: Save results, predictions and environment
