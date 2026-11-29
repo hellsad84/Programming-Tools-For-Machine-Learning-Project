@@ -4,8 +4,8 @@
 
 We study the one-head and eight-head settings from Table 3(A) of Vaswani et al. (2017). With model width and training budget fixed, do eight heads give higher English–German validation BLEU across three training seeds? We test this on 5,000 Multi30k sentence pairs, then repeat the comparison on a fixed subset of 2,500 to see how the advantage changes. [Experiment plan](plan.md)
 
-T1:
-T2: 
+T1: 2260032281
+T2: 2260032786
 T3: 2260032323
 
 ## Reproduction setup
