@@ -10,11 +10,9 @@ T1: We use Multi30k task 1, English to German (revision 2cc0f2d), cut down to 5,
 
 ### T2: model, environment and evaluation
 
-We used an encoder-decoder Transformer with one layer per side, model width 128, feed-forward width 256 and dropout 0.1. Each attention module used one head of width 128 or eight heads of width 16. Both concatenate to width 128. All six baseline models recorded 1,871,776 parameters. Training used Adam at 0.001, batch size 16, 500 updates and four CPU threads. The [model diagram](pair-check.md#model-diagram) shows the attention paths.
+The [model diagram](pair-check.md#model-diagram) shows a one-layer encoder and decoder at width 128 and feed-forward width 256, with dropout 0.1. One head of width 128 and eight heads of width 16 both give width 128 after concatenation. All twelve models recorded 1,871,776 parameters. Training used Adam at 0.001, batch size 16 and 500 updates. The [single full run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) at commit `361328351209034c0e6dac370de5db302605badf` used macOS 15.8.2 arm64 on Apple M1 (Virtual), image macos15 20261123.0558.1, Python 3.13.15 and PyTorch 2.15.0.
 
-The [earlier baseline job](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46128390884) ran on macOS 15.8.2, arm64, Apple M1 (Virtual), image `macos15 20261123.0558.1`, with Python 3.13.15 and PyTorch 2.15.0. These values and the [measured commit](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/commit/4ebac33e3816cf84a7251ae3e63aa558b5a94c57) were checked in its downloaded artifact. The full two-size job and its environment record are pending.
-
-Evaluation used greedy decoding from BOS with a causal mask, EOS stopping and a 128-token cap. German references were used for scoring and teacher-forced NLL. Each model evaluated all 1,014 validation captions in matching order. An independent calculation using the archived predictions and frozen references reproduced all six baseline BLEU scores exactly with case-sensitive SacreBLEU 2.6.0 and 13a tokenization. The [paired audit](pair-check.md#baseline-observations) records the comparisons and their scope.
+Greedy decoding from BOS used a causal mask and stopped at EOS or 128 new tokens. All twelve models evaluated the same 1,014 validation captions in the frozen order. The [six-pair audit](pair-check.md#baseline-observations-and-extension-pairs) verified matching batch order, exposure, configs except heads, and scoring signatures. Case-sensitive SacreBLEU 2.6.0 with 13a tokenization exactly reproduced all twelve scores from archived predictions and frozen references.
 
 ## Results
 
@@ -26,11 +24,11 @@ The paper reports +0.90 BLEU for eight heads on WMT14 English-German. Our mean p
 
 ### T2: audit-supported limitation
 
-The six baseline metrics and final training logs each report 7,992 examples over 500 updates. Multiplying the nominal batch size by the step budget gives 8,000 slots, so a repetition estimate must use the observed count for each condition. Batch digests match within all three baseline seeds, but the artifact does not include the full per-update training ID trace. The observed baseline gains span +1.06 to +2.44 BLEU across three seeds. The effect of reducing the training set to 2,500 pairs remains unmeasured in the required full run.
+Within each size and seed, the training digests and counts agree. A fixed step budget allows repeated exposures to a smaller pool of captions. The three seeds are limited evidence for a general claim about head count. Independent rescoring verifies BLEU, while NLL was checked against the saved metrics only.
 
 ## Extension
 
-T2 audit status: The three signed changes in paired gain will come from the same full run's `extension.csv`. All three are pending. See the [extension audit](pair-check.md#extension-audit).
+T2 audit: All three signed changes were negative (seeds 11, 22 and 33). See the [measured extension audit](pair-check.md#extension-audit) for the values.
 
 T1: At 500 updates with batch size 16 the model draws 8,000 examples. With 5,000 distinct pairs that is 1.6 passes over the data, with 2,500 pairs it is 3.2 passes, so each caption in the smaller subset comes up about twice as often in the same number of updates. The 2,500-pair run is not only using fewer distinct pairs, it also repeats them more, which gives the model more chances to fit the same sentences.
 
