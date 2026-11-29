@@ -61,26 +61,6 @@ jobs:
               return {"counts": m["counts"], "manifest_sha256": hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest(),
                       "files_sha256": m["files"]}
 
-          parent = info(Path("data/week2"))
-          subset = info(Path("data/presentation_2500"))
-          record = {"parent": parent, "subset": subset, "subset_seed": 11}
-          print(json.dumps(record, indent=2))
-          Path("actions-results/data-check.json").write_text(json.dumps(record, indent=2))
-          PYTHON
-          
-      - name: Prepare and verify the 2500-pair training subset
-        run: |
-          python reproduce_heads.py prepare
-          python - <<'PYTHON'
-          import hashlib
-          import json
-          from pathlib import Path
-
-          def info(root):
-              m = json.loads((root / "manifest.json").read_text())
-              return {"counts": m["counts"], "manifest_sha256": hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest(),
-                      "files_sha256": m["files"]}
-
           def ids(root):
               text = (root / "train.jsonl").read_text(encoding="utf-8")
               return [json.loads(line)["id"] for line in text.splitlines() if line.strip()]
