@@ -18,5 +18,5 @@ Trials: 1 head, seed 11, 20 updates, 50 validation captions, evaluated_pairs = 5
 
 ID check: the 2,500-pair package contains 2,500 distinct training IDs, and 0 of them come from outside the parent 5,000. The run prints these four values in `Prepare and verify the 2500-pair training subset` and stores them in `actions-results/data-check.json` under `id_check`. Observed: `subset_rows` 2500, `subset_unique_ids` 2500, `parent_unique_ids` 5000, `subset_ids_outside_parent` 0.
 
-Measured run may proceed: Yes. The measured workflow has already completed — run 46128390884, six baseline models, 7 m 24 s, 2026-11-28 — and this note's trials on the 2,500-pair subset also passed.
+Measured run may proceed: Yes. The full measured workflow has completed — run 46258735586, twelve models, 12 m 13 s, 2026-11-29 — and this note's trials on the 2,500-pair subset also passed.
 
