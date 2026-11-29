@@ -1,8 +1,8 @@
 # Week 4 data check
 
-Owner: 2260032281 赵晟凯. Check date: 2026/11/28.
-Smoke run: https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46131208246.
-Commit: `3101239483bdc71c8657f8a736f7dc0d540b1526`.
+Owner: 2260032281 赵晟凯. Check date: 2026/11/29.
+Smoke run: https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46240869050.
+Commit: `aa43255ada72c0e5ddbf913737b46e64b16971fb`.
 
 | Item | 5,000-pair parent | 2,500-pair subset |
 |---|---|---|
@@ -14,6 +14,9 @@ Commit: `3101239483bdc71c8657f8a736f7dc0d540b1526`.
 
 Subset selection: the 5,000 training IDs of the Week 2 package are sorted, then 2,500 of them are taken without replacement with subset seed 11, and the rows are written back in their original parent order. Only train changes size. valid.jsonl (1,014 pairs) and test.jsonl (1,000 pairs) are the same files as in the parent, and tokenizer.model is still the one trained on the 5,000 pairs, so the vocabulary does not change between the two conditions. The training seeds used for the measured runs (11, 22, 33) are a separate setting from the subset seed.
 
-Trials: 1 head, seed 11, 20 updates, 50 validation captions, evaluated_pairs = 50, timing_subset_only = true, BLEU 0.17, NLL 6.5576. 8 heads, same settings, BLEU 0.02, NLL 6.5689. Both jobs finished green: yes, in the same "Week 4 subset check" run (1 m 28 s). These 20-update scores are a smoke check only; they are not part of the measured results.
+Trials: 1 head, seed 11, 20 updates, 50 validation captions, evaluated_pairs = 50, timing_subset_only = true, BLEU 0.17, NLL 6.5576. 8 heads, same settings, BLEU 0.02, NLL 6.5689. Both jobs finished green: yes, in the same "Week 4 subset check" run (58 s). These 20-update scores are a smoke check only; they are not part of the measured results.
+
+ID check: the 2,500-pair package contains 2,500 distinct training IDs, and 0 of them come from outside the parent 5,000. The run prints these four values in `Prepare and verify the 2500-pair training subset` and stores them in `actions-results/data-check.json` under `id_check`. Observed: `subset_rows` 2500, `subset_unique_ids` 2500, `parent_unique_ids` 5000, `subset_ids_outside_parent` 0.
 
 Measured run may proceed: Yes. The measured workflow has already completed — run 46128390884, six baseline models, 7 m 24 s, 2026-11-28 — and this note's trials on the 2,500-pair subset also passed.
+
