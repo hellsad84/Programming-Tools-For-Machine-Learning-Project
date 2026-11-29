@@ -67,6 +67,30 @@ jobs:
           print(json.dumps(record, indent=2))
           Path("actions-results/data-check.json").write_text(json.dumps(record, indent=2))
           PYTHON
+      - name: Count distinct training IDs in the subset
+        run: |
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+
+          def ids(root):
+              text = (Path(root) / "train.jsonl").read_text(encoding="utf-8")
+              return [json.loads(line)["id"] for line in text.splitlines() if line.strip()]
+
+          parent = ids("data/week2")
+          subset = ids("data/presentation_2500")
+          check = {
+              "subset_rows": len(subset),
+              "subset_unique_ids": len(set(subset)),
+              "parent_unique_ids": len(set(parent)),
+              "subset_ids_outside_parent": len(set(subset) - set(parent)),
+          }
+          print(json.dumps(check, indent=2))
+          path = Path("actions-results/data-check.json")
+          record = json.loads(path.read_text())
+          record["id_check"] = check
+          path.write_text(json.dumps(record, indent=2))
+          PYTHON    
 
       - name: Run both 20-update trials
         run: |
