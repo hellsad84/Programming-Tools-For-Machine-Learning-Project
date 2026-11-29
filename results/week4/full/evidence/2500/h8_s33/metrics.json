@@ -1,0 +1,19 @@
+{
+  "bleu": 6.8230376609232275,
+  "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0",
+  "validation_nll": 4.120409984952422,
+  "evaluated_pairs": 1014,
+  "split": "valid",
+  "timing_subset_only": false,
+  "heads": 8,
+  "steps": 500,
+  "seed": 33,
+  "decode_seconds": 10.663595048000047,
+  "train_seconds": 24.1458369949994,
+  "tokens_seen": 138175,
+  "examples_seen": 7964,
+  "batch_order_sha256": "5b0e1ae80e26b8b4f0f223added486223d11f8b1304b9fd515c1d52f0c5868aa",
+  "manifest_sha256": "19e9a47fea8e3653aee34211751005c9deeaf3ca7f2ac3b0795ff1093e84c2ea",
+  "parameter_count": 1871776,
+  "max_new_tokens": 128
+}
