@@ -67,31 +67,39 @@ jobs:
           print(json.dumps(record, indent=2))
           Path("actions-results/data-check.json").write_text(json.dumps(record, indent=2))
           PYTHON
-      - name: Count distinct training IDs in the subset
+          
+      - name: Prepare and verify the 2500-pair training subset
         run: |
+          python reproduce_heads.py prepare
           python - <<'PYTHON'
+          import hashlib
           import json
           from pathlib import Path
 
+          def info(root):
+              m = json.loads((root / "manifest.json").read_text())
+              return {"counts": m["counts"], "manifest_sha256": hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest(),
+                      "files_sha256": m["files"]}
+
           def ids(root):
-              text = (Path(root) / "train.jsonl").read_text(encoding="utf-8")
+              text = (root / "train.jsonl").read_text(encoding="utf-8")
               return [json.loads(line)["id"] for line in text.splitlines() if line.strip()]
 
-          parent = ids("data/week2")
-          subset = ids("data/presentation_2500")
-          check = {
-              "subset_rows": len(subset),
-              "subset_unique_ids": len(set(subset)),
-              "parent_unique_ids": len(set(parent)),
-              "subset_ids_outside_parent": len(set(subset) - set(parent)),
-          }
-          print(json.dumps(check, indent=2))
-          path = Path("actions-results/data-check.json")
-          record = json.loads(path.read_text())
-          record["id_check"] = check
-          path.write_text(json.dumps(record, indent=2))
-          PYTHON    
-
+          parent = info(Path("data/week2"))
+          subset = info(Path("data/presentation_2500"))
+          parent_ids = ids(Path("data/week2"))
+          subset_ids = ids(Path("data/presentation_2500"))
+          id_check = {"subset_rows": len(subset_ids),
+                      "subset_unique_ids": len(set(subset_ids)),
+                      "parent_unique_ids": len(set(parent_ids)),
+                      "subset_ids_outside_parent": len(set(subset_ids) - set(parent_ids))}
+          print("id_check:", json.dumps(id_check))
+          record = {"parent": parent, "subset": subset, "subset_seed": 11,
+                    "id_check": id_check}
+          print(json.dumps(record, indent=2))
+          Path("actions-results/data-check.json").write_text(json.dumps(record, indent=2))
+          PYTHON
+          
       - name: Run both 20-update trials
         run: |
           for heads in 1 8; do
