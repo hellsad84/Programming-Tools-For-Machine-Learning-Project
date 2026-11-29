@@ -1,0 +1,3 @@
+Decision recorded November 29, 2026. We are testing the one-head versus eight-head comparison from Table 3(A) at reduced scale. When we recorded this note, the 5,000-pair GitHub baseline results were already available. Eight heads scored higher at all three seeds, with a mean paired gain of 1.56 BLEU and a sample standard deviation of 0.76.
+
+Our extension asks whether that advantage changes with 2,500 training pairs. For the final comparison, we will use both data sizes from one full GitHub Actions run. We will report the eight-head minus one-head BLEU gain for seeds 11, 22 and 33, including any ties or reversals. We will describe the extension as mixed if its direction differs across seeds.
