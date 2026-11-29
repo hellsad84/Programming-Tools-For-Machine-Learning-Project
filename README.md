@@ -1,6 +1,6 @@
 # Attention Is All You Need — Weeks 1–4 Progress
 
-**Status:** We completed the Week 1 practice, the Week 2 CPU pilot, the Week 3 translation review, and the Week 4 three-seed baseline on GitHub Actions. With 5,000 training pairs, eight attention heads scored higher than one head at all three seeds. The 2,500-pair subset has passed its short training checks. The full comparison across both dataset sizes is pending. [Week 4 results](results/week4/summary.md)
+**Status:** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md)
 
 ## Project purpose
 
@@ -381,12 +381,13 @@ We tested whether the eight-head advantage from our Week 2 pilot repeated across
 
 Eight heads scored higher at **3 of 3 seeds**, with a mean paired gain of **1.56 BLEU** and a sample standard deviation of **0.76**. Validation loss also favored eight heads at every seed. The direction was consistent in this small experiment, while the size of the gain varied across seeds. We calculated the differences from the full-precision scores before rounding. [Detailed results and saved metrics](results/week4/summary.md) · [Paired evaluation checks](results/week4/pair-check.md)
 
-### Extension to 2,500 training pairs
+Full comparison across both training sizes
 
-Our next question is whether the eight-head advantage changes when we halve the number of distinct training pairs. We prepared a fixed 2,500-pair subset, kept the tokenizer and validation set unchanged, and completed a 20-update trial for each head count. [Data and trial checks](results/week4/data-check.md)
+We trained twelve models in one GitHub Actions job. At each training size, we compared one head with eight heads using the same seeds (11, 22 and 33), 500 updates per model, and the same 1,014 validation sentences. The test split remained reserved. [Full run #3](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Data checks](results/week4/data-check.md)
 
-The measured extension is pending. For the final comparison, we will run both data sizes in one GitHub Actions job using the same three seeds and 500 updates per model. We will report how the eight-head gain changes at each seed, including any ties or reversals. The test split remains reserved. [Experiment decision recorded November 29](results/week4/plan.md)
+| Distinct training pairs | Mean paired BLEU gain ± sample SD | Seeds favoring eight heads |
+|---:|---:|---:|
+| 5,000 | +1.56 ± 0.76 | 3/3 |
+| 2,500 | +0.97 ± 0.76 | 3/3 |
 
-For the summary, calculate the BLEU difference (8 heads minus 1 head) for each seed. Report the mean and sample standard deviation across the three seeds for BLEU and validation NLL for each model. State how many seeds favored eight heads. Use the full-precision saved metrics for calculations and round only the displayed values.
-
-Week 4 is complete when a teammate can trace all six rows to saved metrics, verify both new pairs, and open the results from this README. Keep the test split reserved. A longer training budget, another random sample of translations and formal code review remain possible later milestones. The shared backup location still needs verification.
+The gain decreased at every seed when we used the smaller subset. The average decrease was 0.60 BLEU, calculated before rounding. These results support the direction of the paper’s head-count comparison in our small English–German experiment. The fixed update budget also gave each caption more exposure on average in the smaller subset. [Experiment plan](results/week4/plan.md) · [Per-seed results](results/week4/pair-check.md) · [Artifact verification](results/week4/integration-check.md)
