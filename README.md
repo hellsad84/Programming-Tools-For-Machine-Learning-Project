@@ -1,6 +1,6 @@
-# Attention Is All You Need — Weeks 1–3 Progress
+# Attention Is All You Need — Weeks 1–4 Progress
 
-**Status:** We completed the Week 1 practice, the Week 2 CPU pilot and the Week 3 translation review. The three-seed comparison is planned for Week 4.
+**Status:** We completed the Week 1 practice, the Week 2 CPU pilot, the Week 3 translation review, and the Week 4 three-seed baseline on GitHub Actions. With 5,000 training pairs, eight attention heads scored higher than one head at all three seeds. The 2,500-pair subset has passed its short training checks. The full comparison across both dataset sizes is pending. [Week 4 results](results/week4/summary.md)
 
 ## Project purpose
 
@@ -367,15 +367,25 @@ The reused Transformer implementation is credited to its original authors. Our p
 
 We reviewed the first ten saved validation examples and checked one specified detail in each translation. The one-head model preserved 0 of 10 details. The eight-head model preserved 1 of 10, the bicycle in `valid-00009`. Both models retained a running dog in `valid-00006`, but both omitted the second dog it was chasing. These counts describe the ten selected details. [Week 3 report and both teammates’ annotations](week3/week3_progress.md)
 
-## Week 4 goals (planned)
+## Week 4 progress
 
-Does the eight-head model’s 0.77-point validation BLEU advantage at seed 11 also appear at two more training seeds? We will reuse the measured seed-11 pair and add matched one-head and eight-head runs for seeds **22 and 33**. Each run will use 500 updates and all 1,014 validation sentences. The frozen dataset, tokenizer, training configuration and greedy decoding settings carry over from Week 2. Only the training seed varies across pairs. The data-subset seed stays at 11.
+### Three-seed baseline on 5,000 training pairs
 
-| Owner | Week 4 task | Evidence to deliver |
-| --- | --- | --- |
-| Teammate 1 · data | Follow the README setup from a fresh checkout. Verify the frozen manifest and tokenizer hashes against the Week 2 report, and confirm 5,000 training and 1,014 validation pairs. | A short data-check note with the command, observed counts and hashes. |
-| Teammate 2 · model and decoding | Compare the one-head and eight-head configurations and greedy decoding settings within each new seed. Check that each pair uses the same training batch order and evaluates the same validation IDs in the same order. | A check table for seeds 22 and 33 with evidence from the resolved configurations, metrics and saved IDs. |
-| Teammate 3 · training and reporting | Run the four new experiments in fresh directories, evaluate full validation, and combine them with seed 11. | A six-row table of BLEU and validation NLL, linked metrics for each row, and a three-seed summary in `results/week4/summary.md`. |
+We tested whether the eight-head advantage from our Week 2 pilot repeated across training seeds. We trained all six models in one GitHub Actions job: one head and eight heads at seeds 11, 22, and 33. Each model used the same frozen Multi30k training set, model width of 128, and budget of 500 updates. We evaluated all models on the same 1,014 validation sentences using greedy decoding. [Measured GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46128390884)
+
+| Training seed | 1-head BLEU | 8-head BLEU | Gain with 8 heads |
+|---:|---:|---:|---:|
+| 11 | 5.69 | 6.75 | +1.06 |
+| 22 | 3.73 | 6.17 | +2.44 |
+| 33 | 5.97 | 7.17 | +1.19 |
+
+Eight heads scored higher at **3 of 3 seeds**, with a mean paired gain of **1.56 BLEU** and a sample standard deviation of **0.76**. Validation loss also favored eight heads at every seed. The direction was consistent in this small experiment, while the size of the gain varied across seeds. We calculated the differences from the full-precision scores before rounding. [Detailed results and saved metrics](results/week4/summary.md) · [Paired evaluation checks](results/week4/pair-check.md)
+
+### Extension to 2,500 training pairs
+
+Our next question is whether the eight-head advantage changes when we halve the number of distinct training pairs. We prepared a fixed 2,500-pair subset, kept the tokenizer and validation set unchanged, and completed a 20-update trial for each head count. [Data and trial checks](results/week4/data-check.md)
+
+The measured extension is pending. For the final comparison, we will run both data sizes in one GitHub Actions job using the same three seeds and 500 updates per model. We will report how the eight-head gain changes at each seed, including any ties or reversals. The test split remains reserved. [Experiment decision recorded November 29](results/week4/plan.md)
 
 For the summary, calculate the BLEU difference (8 heads minus 1 head) for each seed. Report the mean and sample standard deviation across the three seeds for BLEU and validation NLL for each model. State how many seeds favored eight heads. Use the full-precision saved metrics for calculations and round only the displayed values.
 
