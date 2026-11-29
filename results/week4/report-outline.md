@@ -2,7 +2,11 @@
 
 ## Introduction and claims
 
-We repeat one row of Table 3(A) in Vaswani et al. (2017): with model width, data and update budget fixed, does eight attention heads translate better than one? Our version is much smaller than the paper's, so the question is whether the direction of the difference survives a change of seed, not whether its size matches the paper.
+We study the one-head and eight-head settings from Table 3(A) of Vaswani et al. (2017). With model width and training budget fixed, do eight heads give higher English–German validation BLEU across three training seeds? We test this on 5,000 Multi30k sentence pairs, then repeat the comparison on a fixed subset of 2,500 to see how the advantage changes. [Experiment plan](plan.md)
+
+T1:
+T2: 
+T3: 2260032323
 
 ## Reproduction setup
 
@@ -20,7 +24,7 @@ Twelve runs finished one after another in a single job on one machine, six at ea
 
 ## Analysis of discrepancies
 
-The paper reports +0.90 BLEU for eight heads on WMT14 English-German. Our mean paired gain is +1.56 at 5,000 pairs and +0.97 at 2,500. The numbers are not comparable: the paper's model is full size, trained far longer, scored on a different test set and averaged over a different number of runs. Our spread is also wide, with a sample SD of 0.76 at both sizes and per-seed gains between 0.20 and 2.44, and most of that spread comes from one weak one-head run at seed 22. The direction repeated in our runs; the size did not settle.
+On the WMT English–German development set (newstest2013), the paper reports 24.9 BLEU for one head and 25.8 for eight, a gain of 0.90. Our mean paired gains were 1.56 BLEU at 5,000 pairs and 0.97 at 2,500. At both sizes the sample standard deviation of the three paired gains was 0.76 BLEU. Seed 22 produced the largest gain at both sizes. Differences in corpus, model width and training budget limit direct comparison of the gain magnitudes. [Original paper, Table 3](https://arxiv.org/pdf/1706.03762#page=9) · [Per-seed results](summary.md)
 
 ### T2: audit-supported limitation
 
@@ -30,8 +34,12 @@ Within each size and seed, the training digests and counts agree. A fixed step b
 
 T2 audit: All three signed changes were negative (seeds 11, 22 and 33). See the [measured extension audit](pair-check.md#extension-audit) for the values.
 
-T1: At 500 updates with batch size 16 the model draws 8,000 examples. With 5,000 distinct pairs that is 1.6 passes over the data, with 2,500 pairs it is 3.2 passes, so each caption in the smaller subset comes up about twice as often in the same number of updates. The 2,500-pair run is not only using fewer distinct pairs, it also repeats them more, which gives the model more chances to fit the same sentences. That shows up as a higher absolute BLEU at 2,500 pairs and a smaller eight-head advantage. The paired gain changes were −0.08, −0.72 and −0.99 BLEU at seeds 11, 22 and 33, a mean drop of 0.60.
+T1: At 500 updates with a nominal batch size of 16, each model saw 7,992 examples in the 5,000-pair condition and 7,964 in the 2,500-pair condition. That amounts to about 1.60 and 3.19 passes over each training pool, respectively. Average validation BLEU rose for both models on the smaller subset, while the advantage of eight heads fell. The paired gain changed by −0.08, −0.72 and −0.99 BLEU at seeds 11, 22 and 33, a mean decrease of 0.60. The design changes both the number of distinct captions and their average exposure, so their individual effects remain uncertain.
 
 ## Conclusion
 
-In this setup eight heads beat one head on all six pairs and on both metrics, but the size of the gain is not pinned down well enough to compare with the paper's figure.
+Eight heads gave higher validation BLEU and lower validation NLL in all six matched comparisons. This reproduces the direction of the paper’s one-head versus eight-head result under our reduced-scale conditions. Halving the training pool reduced the BLEU advantage at every seed, by 0.60 BLEU on average. This extension covers three training seeds and one fixed subset. [Integration check](integration-check.md)
+
+### T3: experiment verification and reporting
+
+After the 5,000-pair baseline was available, T3 documented the decision to compare one head with eight heads at both training sizes. T3 checked the archived metrics against the job log and results table and verified the paired BLEU gains. At seed 11, the saved eight-head BLEU scores matched the reported values of 6.7522 for 5,000 pairs and 8.2164 for 2,500 pairs. T3 updated the README with the results and compared them with the original paper in this report. [Experiment decision](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/commit/767c320e2795cef073ceb1b2708ebecc04218405) · [Integration check](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/commit/449087d65039274a379f7f1908b62870927b6d59) · [README update](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/commit/6b5a7f783bb4f7689c9d8d69af1bc12f6330580f)
