@@ -430,6 +430,8 @@ python -m unittest discover -s tests -p 'test_check_report_gains.py' -v
 Verified 12 metrics files, 6 pairs, and all five published CSVs.
 ```
 
+The checker validates all five published CSVs against the archived metrics. It does not train models or rescore predictions. For a fresh measured run, use **Actions → Transformer reproduction → Run workflow**, select the branch you want to reproduce, and enable the 2,500-pair option. See [Run #3](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) for the run used in the report. Do not publish a new run's numbers without checking them against its artifacts. The script itself is [`scripts/check_report_gains.py`](scripts/check_report_gains.py).
+
 ## Week 5 progress
 
 ### Independent reproduction from a clean clone
