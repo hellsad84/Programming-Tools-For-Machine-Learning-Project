@@ -15,6 +15,8 @@ We reproduce the one-head versus eight-head comparison in Table 3(A) of Vaswani 
 
 We use Multi30k task 1, English to German (revision 2cc0f2d), cut down to 5,000 training pairs so the run fits a CPU budget. Validation is 1,014 pairs and is the only split we score on. Test is 1,000 pairs and we do not score it. The extension keeps validation, test and the tokenizer fixed and reduces the number of distinct training pairs: the 5,000 training IDs are sorted, 2,500 of them are sampled without replacement with subset seed 11, and the rows keep their original parent order. The tokenizer is SentencePiece with a 4,000-token vocabulary trained on the original 5,000 pairs, so both data sizes use the same vocabulary and the same held-out split. See the [data check](data-check.md).
 
+The eight data files are tracked in `data/` and copied into the ignored `data/week2/` directory before any run. Keeping the package in the repository instead of rebuilding it is a known deviation from the course guidance that data should be obtainable by script: the build step retrains the tokenizer, so a rebuild is not byte-identical and would fail the `manifest.json` gate that every reported score depends on. The command, the seven expected hashes and this reasoning are recorded in the [data check](data-check.md).
+
 ### Model, environment and evaluation
 
 The [model diagram](pair-check.md#model-diagram) shows a one-layer encoder and decoder at width 128 and feed-forward width 256, with dropout 0.1. One head of width 128 and eight heads of width 16 both give width 128 after concatenation. All twelve models recorded 1,871,776 parameters. Training used Adam at 0.001, batch size 16 and 500 updates. The [single full run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) at commit `361328351209034c0e6dac370de5db302605badf` used macOS 15.8.2 arm64 on Apple M1 (Virtual), image macos15 20261123.0558.1, Python 3.13.15 and PyTorch 2.15.0.
@@ -38,13 +40,23 @@ In archived Run #3, eight heads scored higher in each of the six matched compari
 
 : Table 1. Archived Run #3: eight-head minus one-head validation BLEU; the last column subtracts the 5,000-pair gain from the 2,500-pair gain. Calculations use unrounded metrics.
 
-![Figure 1. Archived Run #3 validation BLEU by training size, head count and seed. Paired bars compare the two head counts within each seed.](full/validation_bleu.png){width=94%}
+![Figure 1. Archived Run #3 validation BLEU on the 1,014-sentence Multi30k validation set, scored with case-sensitive SacreBLEU 13a, by training size, head count and training seed. Each bar is one model's greedy-decode score, so a seed's paired gain is the difference between the two bars that share that seed.](full/validation_bleu.png){width=94%}
 
 Mean validation NLL for one and eight heads was **4.1145** and **4.0639** at 5,000 pairs, and **4.1800** and **4.1288** at 2,500. The [complete results](summary.md), [reported run metrics](full/runs.csv), [paired changes](full/paired.csv), and [integration check](integration-check.md) link the numbers to the saved evidence.
 
 ## 4. Analysis of discrepancies
 
 On the WMT English–German development set (newstest2013), the paper reports 24.9 BLEU for one head and 25.8 for eight, a gain of 0.90. In archived Run #3, mean paired gains were 1.56 BLEU at 5,000 pairs and 0.97 at 2,500. At both sizes the sample standard deviation of the three paired gains was 0.76 BLEU. Seed 22 produced the largest gain at both sizes. Differences in corpus, model width and training budget limit direct comparison of the gain magnitudes. [Original paper, Table 3](https://arxiv.org/pdf/1706.03762#page=9) · [Per-seed results](summary.md)
+
+| Corpus and evaluation set | 1 head | 8 heads | Paired gain |
+|---|---:|---:|---:|
+| WMT newstest2013 (paper, Table 3) | 24.9 | 25.8 | +0.90 |
+| Multi30k valid, 5,000 pairs (ours) | 5.13 | 6.70 | +1.56 |
+| Multi30k valid, 2,500 pairs (ours) | 6.25 | 7.21 | +0.97 |
+
+: Table 2. Reported values side by side. The paper reports one decode per setting; our figures are the mean over seeds 11, 22 and 33, and the gain column is the mean of the three paired gains, not the difference of the two rounded means.
+
+Against the paper's 0.90 gain, our mean gain is 0.66 BLEU higher at 5,000 pairs and 0.07 higher at 2,500. Using the paper's gain as the denominator, the descriptive relative difference is +74% and +7% respectively, calculated before display rounding. The distance is expected: the paper uses WMT data, a six-layer model and beam search, while we use Multi30k, one encoder and one decoder layer, greedy decoding and 500 updates, so these percentages describe how far our setting sits from theirs rather than an improvement on their model.
 
 ### Scope of the checks
 
@@ -69,7 +81,7 @@ T1 trained all 12 models in [GitHub Codespaces](reproduction-log.md) from commit
 | Archived Run #3, macOS | +1.5650 | +0.9652 | −0.60 |
 | Independent rerun, Linux | +0.8693 | +1.2542 | +0.38 |
 
-: Table 2. Mean paired BLEU gains (8 heads minus 1 head). Eight heads won 3/3 seeds at both sizes in both runs. Changes are calculated before display rounding.
+: Table 3. Mean paired BLEU gains (8 heads minus 1 head) in the two environments. Eight heads won 3/3 seeds at both sizes in both runs. Changes are calculated before display rounding.
 
 In the independent rerun, the gain changed by +1.14, +0.54 and −0.52 BLEU across the three seeds. The mean change reversed sign between environments. With three seeds, one fixed smaller subset and no prespecified significance test, we report the direction of the smaller-pool effect as unresolved.
 
