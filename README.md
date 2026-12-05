@@ -1,6 +1,6 @@
 # Attention Is All You Need — Weeks 1–5 Progress
 
-**Status:** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md)
+**Status:** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md). **Final submission:** [release `v1.0`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v1.0) — the release page records the tagged commit, and every link in this README resolves inside that tag.
 
 ## Project purpose
 
@@ -425,6 +425,8 @@ Recalculate the report table from the twelve archived metrics files (Python 3, n
 python scripts/check_report_gains.py results/week4/full
 python -m unittest discover -s tests -p 'test_check_report_gains.py' -v
 ```
+
+The checker validates all five published CSVs against the archived metrics.
 
 The checker validates all five published CSVs against the archived metrics. It does not train models or rescore predictions. For a fresh measured run, use **Actions → Transformer reproduction → Run workflow**, select the branch you want to reproduce, and enable the 2,500-pair option. See [Run #3](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) for the run used in the report. Do not publish a new run's numbers without checking them against its artifacts.
 
