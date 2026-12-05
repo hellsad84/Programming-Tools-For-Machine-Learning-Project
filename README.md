@@ -381,7 +381,7 @@ We tested whether the eight-head advantage from our Week 2 pilot repeated across
 
 Eight heads scored higher at **3 of 3 seeds**, with a mean paired gain of **1.56 BLEU** and a sample standard deviation of **0.76**. Validation loss also favored eight heads at every seed. The direction was consistent in this small experiment, while the size of the gain varied across seeds. We calculated the differences from the full-precision scores before rounding. [Detailed results and saved metrics](results/week4/summary.md) · [Paired evaluation checks](results/week4/pair-check.md)
 
-Full comparison across both training sizes
+### Full comparison across both training sizes
 
 We trained twelve models in one GitHub Actions job. At each training size, we compared one head with eight heads using the same seeds (11, 22 and 33), 500 updates per model, and the same 1,014 validation sentences. The test split remained reserved. [Full run #3](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Data checks](results/week4/data-check.md)
 
@@ -391,3 +391,17 @@ We trained twelve models in one GitHub Actions job. At each training size, we co
 | 2,500 | +0.97 ± 0.76 | 3/3 |
 
 The gain decreased at every seed when we used the smaller subset. The average decrease was 0.60 BLEU, calculated before rounding. These results support the direction of the paper’s head-count comparison in our small English–German experiment. The fixed update budget also gave each caption more exposure on average in the smaller subset. [Experiment plan](results/week4/plan.md) · [Per-seed results](results/week4/pair-check.md) · [Artifact verification](results/week4/integration-check.md)
+
+### Verify the Week 4 report
+
+- [English report (PDF)](results/week4/report.pdf) · [Editable report](results/week4/report.md)
+- [Complete results](results/week4/summary.md) · [BLEU figure](results/week4/full/validation_bleu.png) · [Per-run metrics index](results/week4/full/runs.csv)
+
+Recalculate the report table from the twelve archived metrics files (Python 3, no additional packages):
+
+```bash
+python scripts/check_report_gains.py results/week4/full
+python -m unittest discover -s tests -p 'test_check_report_gains.py' -v
+```
+
+The checker validates all five published CSVs against the archived metrics. It does not train models or rescore predictions. For a fresh measured run, use **Actions → Transformer reproduction → Run workflow**, select the branch you want to reproduce, and enable the 2,500-pair option. See [Run #3](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) for the run used in the report. Do not publish a new run's numbers without checking them against its artifacts.

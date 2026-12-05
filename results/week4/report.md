@@ -1,0 +1,81 @@
+---
+title: "Does multi-head attention help at reduced scale?"
+subtitle: "Reproducing Table 3(A) of Attention Is All You Need"
+author: "Programming Tools for Machine Learning · T1, T2 and T3"
+date: "December 2026"
+geometry: margin=0.85in
+fontsize: 11pt
+---
+
+## 1. Introduction and claims
+
+We reproduce the one-head versus eight-head comparison in Table 3(A) of Vaswani et al. (2017) at reduced scale. The main question is whether eight attention heads improve English–German validation BLEU when model width and training budget are fixed. Our extension asks whether the advantage changes when we reduce the Multi30k training pool from 5,000 to 2,500 sentence pairs. The comparison is paired within training seed. Seed 11's pilot was known before the expanded comparison; the GitHub job trained a fresh pair for each seed and condition. See the [experiment decision](plan.md).
+
+## 2. Reproduction setup
+
+We use Multi30k task 1, English to German (revision 2cc0f2d), cut down to 5,000 training pairs so the run fits a CPU budget. Validation is 1,014 pairs and is the only split we score on. Test is 1,000 pairs and we do not score it. The extension keeps validation, test and the tokenizer fixed and reduces the number of distinct training pairs: the 5,000 training IDs are sorted, 2,500 of them are sampled without replacement with subset seed 11, and the rows keep their original parent order. The tokenizer is SentencePiece with a 4,000-token vocabulary trained on the original 5,000 pairs, so both data sizes use the same vocabulary and the same held-out split. See the [data check](data-check.md).
+
+### Model, environment and evaluation
+
+The [model diagram](pair-check.md#model-diagram) shows a one-layer encoder and decoder at width 128 and feed-forward width 256, with dropout 0.1. One head of width 128 and eight heads of width 16 both give width 128 after concatenation. All twelve models recorded 1,871,776 parameters. Training used Adam at 0.001, batch size 16 and 500 updates. The [single full run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) at commit `361328351209034c0e6dac370de5db302605badf` used macOS 15.8.2 arm64 on Apple M1 (Virtual), image macos15 20261123.0558.1, Python 3.13.15 and PyTorch 2.15.0.
+
+Greedy decoding from BOS used a causal mask and stopped at EOS or 128 new tokens. All twelve models evaluated the same 1,014 validation captions in the frozen order. The [six-pair audit](pair-check.md#baseline-observations-and-extension-pairs) verified matching batch order, exposure, configs except heads, and scoring signatures. Case-sensitive SacreBLEU 2.6.0 with 13a tokenization exactly reproduced all twelve scores from archived predictions and frozen references.
+
+The Transformer encodes the English sentence, then generates the German sentence autoregressively. Encoder self-attention relates English tokens; masked decoder self-attention uses only the available German prefix; cross-attention lets the decoder use the encoded source. A head produces its own query–key weighting of values. Splitting fixed width into eight heads changes the number and dimension of those weightings without changing the parameter count in this comparison. The reused implementation uses pre-normalization; the original paper normalizes after residual addition. Both of our head counts use the same implementation.
+
+## 3. Results
+
+Eight heads scored higher in each of the six matched comparisons and lowered validation negative log-likelihood (NLL) in each. For 5,000 sentence pairs, mean BLEU ± sample SD was **5.13 ± 1.22** for one head and **6.70 ± 0.50** for eight. At 2,500 pairs, it was **6.25 ± 1.23** and **7.21 ± 0.88**, respectively. The table uses the gain within each seed, not the difference of rounded group means.
+
+| Seed | 5,000 pairs: ΔBLEU | 2,500 pairs: ΔBLEU | Change (2,500 − 5,000) |
+|---:|---:|---:|---:|
+| 11 | +1.06 | +0.98 | -0.08 |
+| 22 | +2.44 | +1.72 | -0.72 |
+| 33 | +1.19 | +0.20 | -0.99 |
+| **Mean** | **+1.56** | **+0.97** | **-0.60** |
+| Sample SD | 0.76 | 0.76 | — |
+| 8-head wins | 3/3 | 3/3 | — |
+
+: Table 1. Eight-head minus one-head validation BLEU; the last column subtracts the 5,000-pair gain from the 2,500-pair gain. Calculations use unrounded metrics.
+
+![Figure 1. Validation BLEU by training size, head count and seed. Paired bars compare the two head counts within each seed.](full/validation_bleu.png){width=94%}
+
+Mean validation NLL for one and eight heads was **4.1145** and **4.0639** at 5,000 pairs, and **4.1800** and **4.1288** at 2,500. The [complete results](summary.md), [reported run metrics](full/runs.csv), [paired changes](full/paired.csv), and [integration check](integration-check.md) link the numbers to the saved evidence.
+
+## 4. Analysis of discrepancies
+
+On the WMT English–German development set (newstest2013), the paper reports 24.9 BLEU for one head and 25.8 for eight, a gain of 0.90. Our mean paired gains were 1.56 BLEU at 5,000 pairs and 0.97 at 2,500. At both sizes the sample standard deviation of the three paired gains was 0.76 BLEU. Seed 22 produced the largest gain at both sizes. Differences in corpus, model width and training budget limit direct comparison of the gain magnitudes. [Original paper, Table 3](https://arxiv.org/pdf/1706.03762#page=9) · [Per-seed results](summary.md)
+
+### Scope of the checks
+
+Within each size and seed, the training digests and counts agree. A fixed step budget allows repeated exposures to a smaller pool of captions. The three seeds are limited evidence for a general claim about head count. Independent rescoring verifies BLEU, while NLL was checked against the saved metrics only.
+
+The paper used far more training data and updates, a deeper model, and beam search. We use Multi30k, a one-layer model on each side, greedy decoding, and 500 updates. We reproduce the direction of the head-count result, not the original BLEU benchmark or a claim that eight is the optimal number of heads.
+
+The [Week 3 qualitative review](../../week3/week3_progress.md) provides two illustrative examples from the earlier seed-11 pilot, not from the full-study predictions. In `valid-00001`, the German reference uses *schläft* (sleeps); the one-head prediction uses *spielt* (plays) and the eight-head prediction uses *sitzt* (sits). Both mistranslate the action. In `valid-00009`, the eight-head prediction includes *Fahrrad* (bicycle), unlike the one-head prediction, but does not correctly translate the woman holding the bicycle. This illustrates why higher corpus BLEU does not guarantee that a particular sentence preserves its source meaning. These two examples are not a statistical comparison.
+
+## 5. Extension: smaller training pool
+
+We repeated the matched comparison on one fixed 2,500-pair subset with the original tokenizer, identical validation set, common training seeds, and the same 500-update budget. The gain stayed positive at every seed but shrank by 0.08, 0.72, and 0.99 BLEU at seeds 11, 22, and 33, respectively. The average decrease was 0.60 BLEU before rounding. This is an empirical robustness check of the published head-count comparison, not a proposed change to the Transformer architecture.
+
+The smaller pool also changed exposure. The logged counts were 7,992 examples at 5,000 pairs and 7,964 at 2,500, approximately **1.60** and **3.19** exposures per distinct pair on average. Thus the study cannot isolate the effect of fewer distinct examples from the effect of more repeat exposures under the fixed update budget. The increase in absolute BLEU for both head counts on the smaller subset does not establish either factor as the cause. The [extension audit](pair-check.md#extension-audit) and [per-seed extension data](full/extension.csv) support these comparisons.
+
+## 6. Conclusion
+
+This reduced-scale reproduction agrees with the original one-versus-eight-head ordering. At both training sizes eight heads outperformed one head in all three seeds. The mean advantage was 1.56 BLEU at 5,000 training pairs and 0.97 at 2,500, a decrease of 0.60 before rounding. This is evidence for the tested Multi30k settings, not a general estimate of the effect of head count. The extension uses only three training seeds, one fixed subset, and one update budget. A separate study that varies both distinct-data count and training budget would help distinguish the effects of example variety and repeated exposure.
+
+## Contributions and disclosure
+
+- **T1:** Documented the training data and tokenizer, prepared and checked the smaller subset, and summarized the results. [Data checks](data-check.md) · [Results](summary.md).
+- **T2:** Documented the model and evaluation, ran the measured workflow, and audited the matched pairs. [Model and pair audit](pair-check.md) · [Measured workflow](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586).
+- **T3:** Documented the study decision, checked the archived results against the reported gains, and integrated the report and repository documentation. [Decision note](plan.md) · [Integration check](integration-check.md) · [Report verifier](../../scripts/check_report_gains.py).
+
+**AI assistance:** ChatGPT helped draft and edit the report and implement and test the verification script. Training results come from the archived GitHub Actions run. The team is responsible for reviewing the text, code, citations and final submission.
+
+## References and reproducibility
+
+1. Vaswani, A. et al. (2017). [*Attention Is All You Need*, Table 3(A)](https://arxiv.org/abs/1706.03762). NeurIPS.
+2. Elliott, D. et al. (2016). [*Multi30K: Multilingual English-German Image Descriptions*](https://aclanthology.org/W16-3210/). Workshop on Vision and Language.
+3. Post, M. (2018). [*A Call for Clarity in Reporting BLEU Scores*](https://aclanthology.org/W18-6319/). WMT.
+4. Rush, A. [*The Annotated Transformer*](https://github.com/harvardnlp/annotated-transformer). See the repository’s [upstream attribution and license](../../README.md#original-code-and-license).
+5. [Measured GitHub Actions run #3](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) and the repository’s [reproduction entry point](../../README.md#verify-the-week-4-report).

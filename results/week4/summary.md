@@ -34,10 +34,10 @@ Seed averages:
 
 Eight heads won all six pairs. At 5,000 pairs the paired gains (eight minus one) were 1.06, 2.44 and 1.19 BLEU, mean 1.56 with a sample SD of 0.76. At 2,500 pairs they were 0.98, 1.72 and 0.20, mean 0.97 with a sample SD of 0.76. Validation NLL moved the same way on every pair, by 0.036 to 0.075.
 
-The absolute scores are higher at 2,500 pairs, not lower: BLEU rises from 5.13 to 6.25 for one head and from 6.70 to 7.21 for eight heads. That is the repetition effect, not better translation of new sentences. With a fixed budget of 500 updates at batch size 16 the model draws about 8,000 examples, which is 1.6 passes over 5,000 distinct pairs but 3.2 passes over 2,500, and the same 1,014 validation captions are scored in both conditions.
+The absolute scores are higher at 2,500 pairs, not lower: BLEU rises from 5.13 to 6.25 for one head and from 6.70 to 7.21 for eight heads. With a fixed budget of 500 updates at a nominal batch size of 16, the models saw 7,992 examples in the 5,000-pair condition and 7,964 in the 2,500-pair condition, about 1.60 and 3.19 passes over the respective pools. Both conditions scored the same 1,014 validation captions. Because the number of distinct examples and average exposure changed together, this comparison cannot identify what caused the higher absolute BLEU on the smaller subset.
 
 The advantage of eight heads shrinks on the smaller subset by 0.60 BLEU on average. Per seed the change is −0.08 (11), −0.72 (22) and −0.99 (33) BLEU, so the direction never reverses but the size does drop.
 
-Two limits to keep in mind. The two 2,500-pair runs saw 7,964 training examples in 500 updates rather than 8,000, because the last batch stops at the end of the shuffled list. Three seeds on one dataset, one model size and one update budget are enough to show a repeated direction, not to estimate a stable effect size, and no significance test was run.
+Two limits to keep in mind. The six 2,500-pair runs saw 7,964 training examples in 500 updates rather than 8,000, because the last batch stops at the end of the shuffled list. Three seeds on one dataset, one model size and one update budget are enough to show a repeated direction, not to estimate a stable effect size, and no significance test was run.
 
 SacreBLEU signature: `nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0`.
