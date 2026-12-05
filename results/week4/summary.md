@@ -4,7 +4,7 @@ Measured workflow: [Transformer reproduction #3](https://github.com/hellsad84/Pr
 Commit: `361328351209034c0e6dac370de5db302605badf` (main).
 Environment: macOS 15.8.2, Apple M1 (arm64), Python 3.13.15, PyTorch 2.15.0.
 
-[Report outline](report-outline.md) · [Data check](data-check.md) · [Pair check](pair-check.md) · [Raw scores](full/runs.csv) · [Seed averages](full/summary.csv) · [Paired gains](full/paired.csv) · [Win counts](full/gains.csv) · [Extension](full/extension.csv)
+[Report outline](report-outline.md) · [Data check](data-check.md) · [Pair check](pair-check.md) · [Raw scores](full/runs.csv) · [Seed averages](full/summary.csv) · [Paired gains](full/paired.csv) · [Win counts](full/gains.csv) · [Extension](full/extension.csv)· [Independent rerun](reproduction-log.md)
 
 | Training pairs | Seed | Heads | BLEU | Validation NLL | Evidence |
 | ---: | ---: | ---: | ---: | ---: | --- |
