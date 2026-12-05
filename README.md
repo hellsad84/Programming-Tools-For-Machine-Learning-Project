@@ -412,7 +412,7 @@ We trained twelve models in one GitHub Actions job. At each training size, we co
 | 5,000 | +1.56 ± 0.76 | 3/3 |
 | 2,500 | +0.97 ± 0.76 | 3/3 |
 
-The gain decreased at every seed when we used the smaller subset. The average decrease was 0.60 BLEU, calculated before rounding. These results support the direction of the paper’s head-count comparison in our small English–German experiment. The fixed update budget also gave each caption more exposure on average in the smaller subset. [Experiment plan](results/week4/plan.md) · [Per-seed results](results/week4/pair-check.md) · [Artifact verification](results/week4/integration-check.md)
+In archived Run #3, the gain decreased at every seed on the smaller subset, by 0.60 BLEU on average before rounding. The [independent rerun](results/week4/reproduction-log.md) found a +0.38 BLEU change in the mean gain, so the direction of the smaller-pool effect remains unresolved. These results support the direction of the paper’s head-count comparison in our small English–German experiment. The fixed update budget also gave each caption more exposure on average in the smaller subset. [Experiment plan](results/week4/plan.md) · [Per-seed results](results/week4/pair-check.md) · [Artifact verification](results/week4/integration-check.md)
 
 ### Verify the Week 4 report
 
@@ -445,7 +445,7 @@ T1 reran the whole measured workflow on a second machine — GitHub Codespaces, 
 
 ### Reading the smaller-pool comparison
 
-The extension should be presented as unresolved rather than as a 0.60-BLEU decrease. With three seeds, the seed-to-seed sample SD of a paired gain is 0.73 to 0.99 BLEU, so a three-seed mean carries a standard error near 0.5. The archived −0.60 and this rerun's +0.38 both sit inside that band, and the per-seed changes do not even agree in sign. The core result is unaffected: eight heads won every matched pair on both machines.
+Eight heads won all six matched pairs in both environments. The mean advantage changed by −0.60 BLEU in archived Run #3 and +0.38 in the Linux rerun. The direction of the smaller-pool effect did not reproduce. With three seeds and one fixed subset, we treat it as unresolved. The fixed update budget also changed how often examples were seen, and the rerun does not isolate which environment difference contributed to the score drift. See the [updated report](results/week4/report.md) and [T2’s audit of the exact archived predictions](results/week4/t2-week5-review.md).
 
 ### Where the evidence sits
 
