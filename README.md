@@ -1,4 +1,4 @@
-# Attention Is All You Need — Weeks 1–4 Progress
+# Attention Is All You Need — Weeks 1–5 Progress
 
 **Status:** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md)
 
@@ -238,11 +238,33 @@ data/week2/
 
 Keep every file listed in the manifest. Both head counts must use the same dataset and tokenizer.
 
-In the current repository, the frozen package is directly under `data/`. On a fresh checkout, run the following once from the repository root to copy the prepared files into the path used by the training scripts. If you already have a populated `data/week2/`, go straight to the checks below.
+#### Place the frozen data, and verify it
+
+`data/week2/` is generated, not committed: `.gitignore` excludes `data/`. Build it once per clone by placing the tracked frozen package, which is byte-identical to the package the measured run used:
 
 ```bash
-mkdir data/week2 && cp data/manifest.json data/audit.json data/train.jsonl data/valid.jsonl data/test.jsonl data/tokenizer.model data/tokenizer.vocab data/tokenizer_input.txt data/week2/
+mkdir -p data/week2 && cp data/manifest.json data/audit.json data/train.jsonl data/valid.jsonl data/test.jsonl data/tokenizer.model data/tokenizer.vocab data/tokenizer_input.txt data/week2/
 ```
+
+Every file in `data/` is the archived package, so the copy needs no network. `python -m week2.check_setup --full` then re-hashes all six recorded files against `data/week2/manifest.json`.
+
+Expected SHA-256:
+
+| File | SHA-256 |
+| --- | --- |
+| `manifest.json` | `b2d8da359415e5c094fb2ea7a96e63ef572d3550fca133bbe601f5908074e270` |
+| `train.jsonl` | `fe0bab93ed011fbc0f83e41282d9b210deab7d582b5d3c84871775b84360705f` |
+| `valid.jsonl` | `7b287e59544a7665fd18bbe22ed850f3420fa21212f34bfd34c0ba1dc89f18de` |
+| `test.jsonl` | `2b4027b0bff78527362a3d4fbd74a3c366314f9ed4b7adc14eb8be32f670f186` |
+| `tokenizer.model` | `2afa8fab7d32560607f267792125e0391680b13d0eb4f6440341db57fd08e1ad` |
+| `tokenizer.vocab` | `3b1f6f1ec65db21fd16367ceec52ca6120f32cc87328e058922ace04bbb62ed6` |
+| `audit.json` | `820d5b6dabd7ff3bd339558bbfe6f06f363c7ed98490305c603f732bc32f02db` |
+
+`manifest.json` is the gate. `reproduce_heads.py` re-hashes it at the start of every command and aborts with `Different baseline manifest` unless it is exactly the value above, so a wrong or partial data folder is caught before any training starts.
+
+#### Why not rebuild it with `prepare_data`?
+
+`python -m week2.prepare_data --config configs/week2_data.json` does regenerate the package from the pinned revision, and it is the right command for producing a *new* package. It is not a byte-for-byte reproduction of this one: it re-trains the SentencePiece model, the tokenizer bytes depend on the SentencePiece build, and a rebuild that differs in `tokenizer.model` changes `manifest.json`. That trips the gate above and would invalidate the twelve scores. Rebuild only when you are deliberately producing new data; use the copy above when you need the measured numbers.
 
 ### 3. Run the checks
 
@@ -405,3 +427,30 @@ python -m unittest discover -s tests -p 'test_check_report_gains.py' -v
 ```
 
 The checker validates all five published CSVs against the archived metrics. It does not train models or rescore predictions. For a fresh measured run, use **Actions → Transformer reproduction → Run workflow**, select the branch you want to reproduce, and enable the 2,500-pair option. See [Run #3](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) for the run used in the report. Do not publish a new run's numbers without checking them against its artifacts.
+
+
+## Week 5 progress
+
+### Independent reproduction from a clean clone
+
+T1 reran the whole measured workflow on a second machine — GitHub Codespaces, Linux x86-64, Python 3.14.2, PyTorch 2.15.0 — from a clean clone at `76da9a5`, using this README as the only instruction. The [execution record](results/week4/reproduction-log.md) records the commit, platform, commands in order, compute time, the twelve rows, the paired gains, and keeps three pieces of evidence apart: the setup check, the original Run #3 and this rerun.
+
+| Reproduction check | Result |
+| --- | --- |
+| Setup check and all data hashes | pass |
+| Twelve runs validated by `report all` | 12 / 12 |
+| Eight heads above one head | 6 of 6 pairs, both training sizes |
+| Exact BLEU match with Run #3 | no — up to 0.83 BLEU apart |
+| "The advantage shrinks on 2,500 pairs" | no — it grew here (+0.38 vs −0.60) |
+
+### Reading the smaller-pool comparison
+
+The extension should be presented as unresolved rather than as a 0.60-BLEU decrease. With three seeds, the seed-to-seed sample SD of a paired gain is 0.73 to 0.99 BLEU, so a three-seed mean carries a standard error near 0.5. The archived −0.60 and this rerun's +0.38 both sit inside that band, and the per-seed changes do not even agree in sign. The core result is unaffected: eight heads won every matched pair on both machines.
+
+### Where the evidence sits
+
+| Question | File |
+| --- | --- |
+| What data, and how is it verified? | [results/week4/data-check.md](results/week4/data-check.md) |
+| What were the twelve scores? | [results/week4/summary.md](results/week4/summary.md) |
+| Can a second person reproduce them? | [results/week4/reproduction-log.md](results/week4/reproduction-log.md) |
