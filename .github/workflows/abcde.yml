@@ -51,7 +51,13 @@ jobs:
         run: python -m week2.model --check
       - name: 20-step smoke with beam decoding
         run: |
-          python -m week2.train --config configs/abcde/base.json \
+          python - <<'PY'
+          import json, pathlib
+          configs = json.loads(pathlib.Path('configs/abcde.json').read_text())
+          pathlib.Path('runs').mkdir(exist_ok=True)
+          pathlib.Path('runs/smoke_config.json').write_text(json.dumps(configs['base']))
+          PY
+          python -m week2.train --config runs/smoke_config.json \
             --heads 8 --seed 11 --steps 20 --out runs/smoke
           python -m week2.evaluate --checkpoint runs/smoke/final.pt \
             --limit 20 --out runs/smoke/eval
