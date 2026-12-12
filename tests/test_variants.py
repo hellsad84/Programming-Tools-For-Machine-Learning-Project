@@ -52,7 +52,7 @@ class VariantModelTests(unittest.TestCase):
         model = build_model(VOCAB, 8, config)
         batch, src = make_batch()
         with torch.no_grad():
-            out = model(src, batch.tgt, batch.src_mask, batch.tgt_mask)
+            out = model.generator(model(src, batch.tgt, batch.src_mask, batch.tgt_mask))
         self.assertEqual(tuple(out.shape), (2, 4, VOCAB))
 
     def test_positional_encoding_variants(self):
@@ -61,7 +61,7 @@ class VariantModelTests(unittest.TestCase):
             model = build_model(VOCAB, 4, config)
             batch, src = make_batch()
             with torch.no_grad():
-                out = model(src, batch.tgt, batch.src_mask, batch.tgt_mask)
+                out = model.generator(model(src, batch.tgt, batch.src_mask, batch.tgt_mask))
             self.assertEqual(tuple(out.shape), (2, 4, VOCAB), msg=pe)
 
     def test_tied_weights_share_one_tensor(self):
