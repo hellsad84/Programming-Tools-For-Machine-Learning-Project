@@ -77,7 +77,11 @@ def save_checkpoint(path, model, optimizer, metadata):
 def run(args):
     import platform
     from week2.data_pipeline import load_artifacts, make_loader
-    from week2.model import build_model, count_parameters
+    from week2.model import build_model
+    try:
+        from week2.model import count_parameters
+    except ImportError:  # fixture tests patch week2.model with a stub
+        count_parameters = None
     cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
     if args.seed is not None:
         cfg["seed"] = args.seed
@@ -128,7 +132,8 @@ def run(args):
                 "vocab_size": tokenizer.get_piece_size(),
                 "manifest_sha256": fingerprint,
                 "tokenizer_sha256": manifest["files"]["tokenizer.model"],
-                "parameter_count": count_parameters(model),
+                "parameter_count": (count_parameters(model) if count_parameters
+                                    else sum(p.numel() for p in model.parameters())),
                 "lr": lr_mode, "label_smoothing": smoothing}
     total_tokens = total_examples = interval_tokens = 0
     interval_nll = training_seconds = 0.0
