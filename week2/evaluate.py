@@ -1,4 +1,8 @@
-"""Owner: Teammate 3. Guide sections 20-21. Validation only during Week 2."""
+"""Owner: Teammate 3. Validation only. Guide sections 20-21.
+
+Additions for Table 3(A–E): beam decoding, perplexity, an id digest for
+cross-run consistency, and the variant fields copied into metrics.json.
+"""
 import argparse
 import hashlib
 import json
@@ -17,12 +21,21 @@ def corpus_bleu(predictions, references):
     return {"bleu": result.score, "signature": str(metric.get_signature())}
 
 
+def digest_lines(lines):
+    payload = "\n".join(lines) + "\n"
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def run(args):
     out = Path(args.out)
     if out.exists() and any(out.iterdir()):
         raise FileExistsError("Use a new evaluation output directory")
     from week2.data_pipeline import load_artifacts, make_loader
     from week2.model import build_model
+    try:
+        from week2.model import count_parameters
+    except ImportError:  # fixture tests patch week2.model with a stub
+        count_parameters = None
     from week2.decode import translate_batch
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     cfg = checkpoint["config"]
@@ -42,6 +55,11 @@ def run(args):
     if args.limit is not None and args.limit < 1:
         raise ValueError("limit must be positive")
     target_count = min(args.limit or len(loader.dataset), len(loader.dataset))
+    mode = cfg.get("decode", "greedy")
+    if mode not in ("greedy", "beam"):
+        raise ValueError("decode must be 'greedy' or 'beam'")
+    beam = int(cfg.get("beam", 4))
+    length_penalty = float(cfg.get("length_penalty", 0.6))
     predictions, references, ids, sources = [], [], [], []
     total_nll = total_tokens = decode_seconds = 0.0
     with torch.no_grad():
@@ -57,9 +75,17 @@ def run(args):
                 ignore_index=0, reduction="sum"))
             total_tokens += int((batch.tgt_y[:take] != 0).sum())
             start = time.perf_counter()
-            predictions.extend(translate_batch(
-                model, batch.src[:take], batch.src_mask[:take],
-                tokenizer, cfg["max_new_tokens"]))
+            if mode == "beam":
+                from week2.decode import beam_search_batch
+                generated = beam_search_batch(
+                    model, batch.src[:take], batch.src_mask[:take], tokenizer,
+                    beam=beam, length_penalty=length_penalty,
+                    max_new_tokens=cfg["max_new_tokens"])
+            else:
+                generated = translate_batch(
+                    model, batch.src[:take], batch.src_mask[:take],
+                    tokenizer, cfg["max_new_tokens"])
+            predictions.extend(generated)
             decode_seconds += time.perf_counter() - start
             references.extend(batch.references[:take])
             sources.extend(batch.source_texts[:take])
@@ -72,10 +98,15 @@ def run(args):
     for name, lines in [("valid.pred.de", predictions), ("valid.ref.de", references),
                         ("valid.ids.txt", ids), ("valid.src.en", sources)]:
         (out / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    validation_nll = total_nll / total_tokens
+    parameters = (count_parameters(model) if count_parameters
+                  else sum(p.numel() for p in model.parameters()))
     metrics = {
         **corpus_bleu(predictions, references),
-        "validation_nll": total_nll / total_tokens,
+        "validation_nll": validation_nll,
+        "perplexity": float(torch.exp(torch.tensor(validation_nll))),
         "evaluated_pairs": len(ids), "split": "valid",
+        "ids_sha256": digest_lines(ids),
         "timing_subset_only": args.limit is not None,
         "heads": checkpoint["heads"], "steps": checkpoint["step"],
         "seed": cfg["seed"], "decode_seconds": decode_seconds,
@@ -84,8 +115,14 @@ def run(args):
         "examples_seen": checkpoint["examples_seen"],
         "batch_order_sha256": checkpoint["batch_order_sha256"],
         "manifest_sha256": checkpoint["manifest_sha256"],
-        "parameter_count": sum(p.numel() for p in model.parameters()),
-        "max_new_tokens": cfg["max_new_tokens"]
+        "parameter_count": int(parameters),
+        "max_new_tokens": cfg["max_new_tokens"],
+        "decode": mode, "beam": beam if mode == "beam" else None,
+        "length_penalty": length_penalty if mode == "beam" else None,
+        "d_k": cfg.get("d_k"), "d_v": cfg.get("d_v"),
+        "pe": cfg.get("pe", "sinusoidal"), "norm": cfg.get("norm", "pre"),
+        "tie_weights": bool(cfg.get("tie_weights", False)),
+        "label_smoothing": float(cfg.get("label_smoothing", 0.0)),
     }
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     print(json.dumps(metrics, indent=2))
@@ -102,3 +139,4 @@ def parse_args():
 
 if __name__ == "__main__":
     run(parse_args())
+
