@@ -49,9 +49,9 @@ def build_model(vocab_size, heads, config):
 
     norm = config.get("norm", "pre")
     if norm != "pre":
-        raise NotImplementedError(
-            "only the pilot's pre-LN block is implemented; 'post' (paper) is a "
-            "registered deviation")
+        raise ValueError(
+            "norm must be 'pre': only the pilot's pre-LN block is implemented, "
+            "post-LN is a registered deviation")
 
     d_k = config.get("d_k") or None
     d_v = config.get("d_v") or d_k
