@@ -74,7 +74,7 @@ class VariantModelTests(unittest.TestCase):
         self.assertLess(count_parameters(model), count_parameters(untied))
 
     def test_post_ln_is_rejected(self):
-        with self.assertRaises(NotImplementedError):
+            with self.assertRaises(ValueError):
             build_model(VOCAB, 4, dict(SMALL, heads=4, norm="post"))
 
     def test_heads_bounds(self):
