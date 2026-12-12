@@ -131,8 +131,10 @@ def main():
                "d_k": 4, "d_v": 16, "pe": "learned", "tie_weights": True}
     model = build_model(16, 8, variant)
     with torch.no_grad():
-        out = model(batch.src, batch.tgt, batch.src_mask, batch.tgt_mask)
-    assert tuple(out.shape) == (2, 3, 16)
+        hidden = model(batch.src, batch.tgt, batch.src_mask, batch.tgt_mask)
+        out = model.generator(hidden)
+    assert tuple(hidden.shape) == (2, 3, 128), tuple(hidden.shape)
+    assert tuple(out.shape) == (2, 3, 16), tuple(out.shape)
     tied = model.generator.proj.weight is model.src_embed[0].lut.weight
     assert tied, "weights were not tied"
     print("variant ok: d_k=4 d_v=16 pe=learned tied=%s params=%d"
