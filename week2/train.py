@@ -1,5 +1,12 @@
 """Owner: Teammate 3. Guide sections 17-19.
 
+Additions for the Table 3(A–E) matrix, all off by default so the Week 2
+behaviour is unchanged:
+
+* ``lr``              — "fixed" (pilot) or "noam" (paper schedule);
+* ``warmup``          — Noam warm-up steps;
+* ``label_smoothing`` — epsilon for the smoothed objective (logging stays NLL).
+
 Imports of the data/model components belong inside run(), allowing --help and
 train_step fixture tests before the other owners deliver their components.
 """
@@ -21,18 +28,39 @@ def seed_everything(seed):
     torch.manual_seed(seed)
 
 
-def train_step(model, batch, optimizer, clip_norm):
+def noam_scale(d_model, warmup, step):
+    """lr = d_model^-0.5 * min(step^-0.5, step * warmup^-1.5), step >= 1."""
+    step = max(1, int(step))
+    warmup = max(1, int(warmup))
+    return (d_model ** -0.5) * min(step ** -0.5, step * (warmup ** -1.5))
+
+
+def smoothed_loss(log_probs, target, epsilon, ignore_index=0):
+    """Label-smoothed objective over non-padding target tokens."""
+    valid = target != ignore_index
+    safe = target.masked_fill(~valid, 0)
+    picked = log_probs.gather(1, safe[:, None]).squeeze(1)
+    uniform = log_probs.mean(dim=-1)
+    per_token = (1.0 - epsilon) * (-picked) + epsilon * (-uniform)
+    return per_token[valid].mean()
+
+
+def train_step(model, batch, optimizer, clip_norm, label_smoothing=0.0):
     model.train()
     optimizer.zero_grad(set_to_none=True)
     hidden = model(batch.src, batch.tgt, batch.src_mask, batch.tgt_mask)
     log_probs = model.generator(hidden)
-    summed = F.nll_loss(
-        log_probs.reshape(-1, log_probs.size(-1)),
-        batch.tgt_y.reshape(-1), ignore_index=0, reduction="sum")
-    count = int((batch.tgt_y != 0).sum())
+    flat = log_probs.reshape(-1, log_probs.size(-1))
+    target = batch.tgt_y.reshape(-1)
+    summed = F.nll_loss(flat, target, ignore_index=0, reduction="sum")
+    count = int((target != 0).sum())
     if count == 0 or not bool(torch.isfinite(summed)):
         raise ValueError("Invalid loss or no non-PAD target tokens")
-    (summed / count).backward()
+    if label_smoothing > 0:
+        loss = smoothed_loss(flat, target, label_smoothing)
+    else:
+        loss = summed / count
+    loss.backward()
     torch.nn.utils.clip_grad_norm_(
         model.parameters(), clip_norm, error_if_nonfinite=True)
     optimizer.step()
@@ -50,6 +78,10 @@ def run(args):
     import platform
     from week2.data_pipeline import load_artifacts, make_loader
     from week2.model import build_model
+    try:
+        from week2.model import count_parameters
+    except ImportError:  # fixture tests patch week2.model with a stub
+        count_parameters = None
     cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
     if args.seed is not None:
         cfg["seed"] = args.seed
@@ -58,6 +90,12 @@ def run(args):
     positive = ("steps", "batch_size", "cpu_threads", "log_every", "save_every")
     if any(cfg[name] < 1 for name in positive):
         raise ValueError("Steps, batch size, threads and logging intervals must be positive")
+    lr_mode = cfg.get("lr", "fixed")
+    if lr_mode not in ("fixed", "noam"):
+        raise ValueError("lr must be 'fixed' or 'noam'")
+    smoothing = float(cfg.get("label_smoothing", 0.0))
+    if not 0.0 <= smoothing < 1.0:
+        raise ValueError("label_smoothing must be in [0, 1)")
     out = Path(args.out)
     if out.exists() and any(out.iterdir()):
         raise FileExistsError("Use a new, empty run output directory")
@@ -66,9 +104,17 @@ def run(args):
     seed_everything(cfg["seed"])
     model = build_model(tokenizer.get_piece_size(), args.heads, cfg).cpu()
     optimizer = torch.optim.Adam(
-        model.parameters(), lr=cfg["learning_rate"],
+        model.parameters(),
+        lr=(1.0 if lr_mode == "noam" else cfg["learning_rate"]),
         betas=tuple(cfg["betas"]), eps=cfg["eps"],
         weight_decay=cfg["weight_decay"])
+    scheduler = None
+    if lr_mode == "noam":
+        warmup = int(cfg.get("warmup", 400))
+        d_model = int(cfg["d_model"])
+        scale = float(cfg.get("lr_scale", 1.0))
+        scheduler = torch.optim.lr_scheduler.LambdaLR(
+            optimizer, lambda step: scale * noam_scale(d_model, warmup, step))
     loader = make_loader(cfg["data_dir"], "train", cfg["batch_size"],
                          cfg["seed"], True)
     iterator = iter(loader)
@@ -85,14 +131,20 @@ def run(args):
     metadata = {"config": cfg, "heads": args.heads,
                 "vocab_size": tokenizer.get_piece_size(),
                 "manifest_sha256": fingerprint,
-                "tokenizer_sha256": manifest["files"]["tokenizer.model"]}
+                "tokenizer_sha256": manifest["files"]["tokenizer.model"],
+                "parameter_count": (count_parameters(model) if count_parameters
+                                    else sum(p.numel() for p in model.parameters())),
+                "lr": lr_mode, "label_smoothing": smoothing}
     total_tokens = total_examples = interval_tokens = 0
     interval_nll = training_seconds = 0.0
     order = hashlib.sha256()
     fields = ["step", "train_nll", "tokens_seen", "examples_seen", "train_seconds"]
-    with (out / "train_log.csv").open("w", newline="", encoding="utf-8") as f:
+    with (out / "train_log.csv").open("w", newline="", encoding="utf-8") as f, \
+            (out / "lr_log.csv").open("w", newline="", encoding="utf-8") as lr_file:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
+        lr_writer = csv.writer(lr_file)
+        lr_writer.writerow(["step", "lr"])
         for step in range(1, cfg["steps"] + 1):
             start = time.perf_counter()
             try:
@@ -100,7 +152,11 @@ def run(args):
             except StopIteration:
                 iterator = iter(loader)
                 batch = next(iterator)
-            summed, count = train_step(model, batch, optimizer, cfg["clip_norm"])
+            summed, count = train_step(model, batch, optimizer, cfg["clip_norm"],
+                                       label_smoothing=smoothing)
+            if scheduler is not None:
+                scheduler.step()
+                lr_writer.writerow([step, optimizer.param_groups[0]["lr"]])
             training_seconds += time.perf_counter() - start
             order.update(("\n".join(batch.ids) + "\n--batch--\n").encode())
             total_tokens += count
@@ -128,7 +184,7 @@ def run(args):
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="configs/week2_cpu.json")
-    parser.add_argument("--heads", type=int, choices=[1, 8], required=True)
+    parser.add_argument("--heads", type=int, required=True)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--steps", type=int, default=None)
     parser.add_argument("--device", choices=["cpu"], default="cpu")

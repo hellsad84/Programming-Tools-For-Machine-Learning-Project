@@ -1,0 +1,274 @@
+name: ABCDE matrix
+
+# Table 1 + Table 3(A–E) in one manual run.
+#
+# `checks` runs first and must pass before any training starts, so a broken
+# variant fails in two minutes instead of after forty. The six measurement
+# jobs then run in parallel on separate runners (no CPU contention), and the
+# summary job merges their ledgers into one results folder.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'table1 / A / B / C / D / E / all'
+        type: choice
+        options: [all, table1, A, B, C, D, E]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abcde-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Restore the frozen package
+        run: python experiment_matrix.py restore
+      - name: Pilot tests
+        run: |
+          python -m unittest discover -s tests -p 'test_week2*.py' -v
+          python -m unittest discover -s tests -p 'test_variants.py' -v
+      - name: Model self-check
+        run: python -m week2.model --check
+      - name: 20-step smoke with beam decoding
+        run: |
+          python -m week2.train --config configs/abcde/base.json \
+            --heads 8 --seed 11 --steps 20 --out runs/smoke
+          python -m week2.evaluate --checkpoint runs/smoke/final.pt \
+            --limit 20 --out runs/smoke/eval
+
+  table1:
+    needs: checks
+    if: ${{ inputs.scope == 'all' || inputs.scope == 'table1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Measure Table 1
+        run: |
+          python table1_complexity.py \
+            --d 128 --ns 16,32,64,128,256,512,1024 \
+            --reps 20 --warmup 5 --threads 4 \
+            --out results/table1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abcde-table1
+          path: results/table1/
+          if-no-files-found: error
+
+  base_and_A:
+    needs: checks
+    if: ${{ inputs.scope == 'all' || inputs.scope == 'A' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Restore the frozen package
+        run: python experiment_matrix.py restore
+      - name: Train baseline and group A
+        run: |
+          python experiment_matrix.py run --exp base
+          python experiment_matrix.py run --exp A
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abcde-A
+          path: |
+            results/abcde/
+            runs/abcde/ledger.json
+            runs/abcde/*/resolved_config.json
+            runs/abcde/*/eval/
+          if-no-files-found: error
+
+  B:
+    needs: checks
+    if: ${{ inputs.scope == 'all' || inputs.scope == 'B' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Restore the frozen package
+        run: python experiment_matrix.py restore
+      - name: Train group B
+        run: python experiment_matrix.py run --exp B
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abcde-B
+          path: |
+            results/abcde/
+            runs/abcde/ledger.json
+            runs/abcde/*/resolved_config.json
+            runs/abcde/*/eval/
+          if-no-files-found: error
+
+  C:
+    needs: checks
+    if: ${{ inputs.scope == 'all' || inputs.scope == 'C' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Restore the frozen package
+        run: python experiment_matrix.py restore
+      - name: Train group C
+        run: python experiment_matrix.py run --exp C
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abcde-C
+          path: |
+            results/abcde/
+            runs/abcde/ledger.json
+            runs/abcde/*/resolved_config.json
+            runs/abcde/*/eval/
+          if-no-files-found: error
+
+  D:
+    needs: checks
+    if: ${{ inputs.scope == 'all' || inputs.scope == 'D' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Restore the frozen package
+        run: python experiment_matrix.py restore
+      - name: Train group D
+        run: python experiment_matrix.py run --exp D
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abcde-D
+          path: |
+            results/abcde/
+            runs/abcde/ledger.json
+            runs/abcde/*/resolved_config.json
+            runs/abcde/*/eval/
+          if-no-files-found: error
+
+  E:
+    needs: checks
+    if: ${{ inputs.scope == 'all' || inputs.scope == 'E' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Restore the frozen package
+        run: python experiment_matrix.py restore
+      - name: Train group E
+        run: python experiment_matrix.py run --exp E
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abcde-E
+          path: |
+            results/abcde/
+            runs/abcde/ledger.json
+            runs/abcde/*/resolved_config.json
+            runs/abcde/*/eval/
+          if-no-files-found: error
+
+  summary:
+    needs: [checks, table1, base_and_A, B, C, D, E]
+    if: always() && needs.checks.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Collect ledgers
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded
+      - name: Merge the ledgers
+        run: |
+          python - <<'PY'
+          import glob, json, pathlib
+          rows = {}
+          for path in glob.glob('downloaded/**/runs/abcde/ledger.json', recursive=True):
+              for row in json.loads(pathlib.Path(path).read_text()):
+                  rows[(row['config'], row['seed'])] = row
+          target = pathlib.Path('runs/abcde')
+          target.mkdir(parents=True, exist_ok=True)
+          (target / 'ledger.json').write_text(json.dumps(list(rows.values()), indent=2))
+          print('merged rows:', len(rows))
+          PY
+      - name: Write tables
+        run: |
+          python experiment_matrix.py merge
+          python experiment_matrix.py check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abcde-results
+          path: results/
+          if-no-files-found: error
