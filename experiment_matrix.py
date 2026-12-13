@@ -6,9 +6,10 @@ One entry point, 14 configs x 3 seeds = 42 runs, one ledger, one CSV per group.
     python experiment_matrix.py restore            # copy the frozen package into data/week2
     python experiment_matrix.py run --exp A        # one group
     python experiment_matrix.py run --exp all      # all 42 runs
-    python experiment_matrix.py merge              # results/abcde/*.csv + summary.md
+    python experiment_matrix.py merge --scope all # validate, then write tables
     python experiment_matrix.py check              # cross-run consistency
 
+Outputs live under ABCDE_WORK_DIR (default abcde-work) to isolate archived results.
 Training and evaluation call the unchanged Week 2 modules; only the config file
 and the seed change. Every run is validated before it reaches the ledger, so a
 short run or a timing subset can never be reported as a Table 3 result.
@@ -19,6 +20,8 @@ import argparse
 import csv
 import hashlib
 import json
+import math
+import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,8 +31,9 @@ ROOT = Path(__file__).resolve().parent
 CONFIG_FILE = ROOT / "configs" / "abcde.json"
 DATA_SOURCE = ROOT / "data"
 DATA_DIR = DATA_SOURCE / "week2"
-RUNS = ROOT / "runs" / "abcde"
-RESULTS = ROOT / "results" / "abcde"
+WORK = Path(os.environ.get("ABCDE_WORK_DIR", ROOT / "abcde-work")).resolve()
+RUNS = WORK / "runs" / "abcde"
+RESULTS = WORK / "results" / "abcde"
 LEDGER = RUNS / "ledger.json"
 
 FROZEN = ("manifest.json", "audit.json", "train.jsonl", "valid.jsonl",
@@ -177,6 +181,9 @@ def run_one(name, seed, force=False):
     problems = validate(config, metrics)
     if problems:
         raise SystemExit(f"{tag}: " + "; ".join(problems))
+    # Stamp only freshly evaluated runs. Never relabel a cached evaluation.
+    if os.environ.get("GITHUB_RUN_ID"):
+        (eval_dir / "source-run.txt").write_text(os.environ["GITHUB_RUN_ID"] + "\n")
     return metrics
 
 
@@ -201,11 +208,17 @@ def ledger_row(name, seed, metrics):
 def cmd_run(args):
     if args.exp not in EXPERIMENTS and args.exp != "all":
         raise SystemExit(f"--exp must be one of {list(EXPERIMENTS)} or all")
+    seeds = [int(s) for s in args.seeds.split(",")]
+    if len(set(seeds)) != len(seeds) or not set(seeds).issubset(SEEDS):
+        raise SystemExit(f"expected unique seeds from {SEEDS}")
+    if (WORK / "results" / "source.json").exists():
+        raise SystemExit("cannot train in a summary directory")
     restore()
     names = [n for group in EXPERIMENTS.values() for n in group] \
         if args.exp == "all" else EXPERIMENTS[args.exp]
-    seeds = [int(s) for s in args.seeds.split(",")]
     ledger = load_ledger()
+    if LEDGER.exists():
+        validate_local(ledger)
     done = {entry["config"] + "_s" + str(entry["seed"]) for entry in ledger}
 
     for name in names:
@@ -281,11 +294,13 @@ def write_csv(path, fieldnames, rows):
             writer.writerow(row)
 
 
-def merge():
+def merge(scope=None):
     ledger = load_ledger()
-    if not ledger:
-        print("ledger is empty; run an experiment first")
-        return 0
+    validate_local(ledger, scope)
+    return write_tables(ledger)
+
+
+def write_tables(ledger):
     results = merged_rows(ledger)
     RESULTS.mkdir(parents=True, exist_ok=True)
     write_csv(RESULTS / "runs.csv", FIELDS, ledger)
@@ -327,44 +342,175 @@ def merge():
     return 0
 
 
-def _resolve_metrics(rel):
-    """Resolve a ledger metrics path: repo layout first, artifact layout second."""
-    direct = ROOT / rel
-    if direct.is_file():
-        return direct
-    for candidate in ROOT.glob(f"downloaded/**/{rel}"):
-        if candidate.is_file():
-            return candidate
-    return None
+SCOPES = ("all", "table1", "A", "B", "C", "D", "E")
+
+
+def expected_keys(scope):
+    # A is the one measurement job that also produces the shared baseline.
+    groups = ("base", "A") if scope == "A" else (scope,)
+    if scope == "all":
+        groups = EXPERIMENTS
+    return {(name, seed) for group in groups for name in EXPERIMENTS[group] for seed in SEEDS}
+
+
+def check_keys(rows, scope=None):
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("empty or invalid ledger")
+    keys = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("invalid ledger record")
+        name, seed = row.get("config"), row.get("seed")
+        if not isinstance(name, str) or name not in GROUP_OF or type(seed) is not int or seed not in SEEDS:
+            raise ValueError(f"invalid configuration or seed: {name!r}, {seed!r}")
+        if (name, seed) in keys:
+            raise ValueError(f"duplicate record: {name}_s{seed}")
+        keys.add((name, seed))
+    if scope:
+        expected = expected_keys(scope)
+        if keys != expected:
+            raise ValueError(f"scope {scope} requires {len(expected)} runs; "
+                             f"missing {sorted(expected - keys)}, unexpected {sorted(keys - expected)}")
+
+
+def frozen_ids_hash():
+    # Compare to the frozen split even if every run agrees on the same wrong IDs.
+    split = (DATA_SOURCE / "valid.jsonl").read_bytes()
+    expected = read_json(DATA_SOURCE / "manifest.json")["files"]["valid.jsonl"]
+    if hashlib.sha256(split).hexdigest() != expected:
+        raise ValueError("valid.jsonl does not match the frozen manifest")
+    ids = [json.loads(line)["id"] for line in split.splitlines()]
+    if len(ids) != VALIDATION_PAIRS or len(set(ids)) != len(ids):
+        raise ValueError("invalid frozen validation IDs")
+    return hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest()
+
+
+def validate_ledger(rows, scope=None):
+    """Validate the actual files and all report fields before writing any tables."""
+    check_keys(rows, scope)
+    manifest_hash = sha256_file(DATA_SOURCE / "manifest.json")
+    ids_hash = frozen_ids_hash()
+    for row in rows:
+        name, seed = row["config"], row["seed"]
+        tag = f"{name}_s{seed}"
+        folder = RUNS / tag
+        config = dict(load_config(name), seed=seed, device="cpu")
+        if read_json(folder / "resolved_config.json") != config:
+            raise ValueError(f"{tag}: resolved configuration mismatch")
+        metrics = read_json(folder / "eval" / "metrics.json")
+        expected = dict(steps=3000, decode="beam", beam=4, evaluated_pairs=VALIDATION_PAIRS,
+                        split="valid", timing_subset_only=False, manifest_sha256=manifest_hash)
+        for field in ("seed", "heads", "d_k", "d_v", "pe", "norm", "tie_weights",
+                      "label_smoothing", "length_penalty", "max_new_tokens"):
+            expected[field] = config[field]
+        for field, value in expected.items():
+            if metrics.get(field) != value:
+                raise ValueError(f"{tag}: expected {field}={value!r}, got {metrics.get(field)!r}")
+        digest = sha256_file(folder / "eval" / "valid.ids.txt")
+        if digest != ids_hash or metrics.get("ids_sha256") != digest:
+            raise ValueError(f"{tag}: invalid or inconsistent validation IDs")
+        for field in ("bleu", "validation_nll", "perplexity", "train_seconds", "decode_seconds"):
+            if not math.isfinite(metrics[field]):
+                raise ValueError(f"{tag}: non-finite {field}")
+        # Reconstruct paths and scores from trusted configuration and staged metrics.
+        canonical = ledger_row(name, seed, metrics)
+        if row != canonical:
+            fields = sorted(k for k in set(row) | set(canonical)
+                            if k not in row or k not in canonical or row[k] != canonical[k])
+            raise ValueError(f"{tag}: ledger mismatch: {fields}")
+
+
+def check_table1(table):
+    # Check completeness, never require agreement with theoretical slopes.
+    lengths = [16, 32, 64, 128, 256, 512, 1024]
+    layers = {"attention", "recurrent", "conv", "restricted"}
+    expected = {(layer, n) for layer in layers for n in lengths}
+    with (table / "measurements.csv").open(newline="") as handle:
+        pairs = [(row["layer"], int(row["n"])) for row in csv.DictReader(handle)]
+    if len(pairs) != len(expected) or set(pairs) != expected:
+        raise ValueError("incomplete Table 1 measurements")
+    slopes = read_json(table / "slopes.json")["measured_slope"]
+    if set(slopes) != layers or not all(math.isfinite(v) for v in slopes.values()):
+        raise ValueError("invalid Table 1 slopes")
+
+
+def check_sources(folders, run_id, allow_legacy):
+    markers = [folder / "source-run.txt" for folder in folders]
+    if allow_legacy and not any(p.exists() for p in markers):
+        print("Legacy artifacts without run IDs. Relying on the selected download.")
+        return
+    for path in markers:
+        if not path.is_file() or path.read_text().strip() != str(run_id):
+            raise ValueError(f"missing or mismatched source run {run_id} at {path}")
+
+
+def validate_local(rows, scope=None):
+    source = WORK / "results" / "source.json"
+    info = read_json(source) if source.is_file() else {}
+    validate_ledger(rows, scope or info.get("scope"))
+    folders = [WORK / row["run_dir"] / "eval" for row in rows]
+    run_id = info.get("run_id") or os.environ.get("GITHUB_RUN_ID")
+    if not run_id:
+        marker = folders[0] / "source-run.txt"
+        run_id = marker.read_text().strip() if marker.exists() else None
+    check_sources(folders, run_id, allow_legacy=not run_id or info.get("legacy", False))
+
+
+def summarize(args):
+    """Consume only measurement artifacts downloaded from one selected Actions run."""
+    source, scope = args.artifacts, args.scope
+    if WORK.exists():
+        raise ValueError(f"summary requires a fresh ABCDE_WORK_DIR: {WORK}")
+    if args.source_run <= 0:
+        raise ValueError("expected a positive source run ID")
+    groups = set(SCOPES[1:]) if scope == "all" else {scope}
+    found = {g for g in SCOPES[1:] if (source / f"abcde-{g}").is_dir()}
+    if found != groups:
+        raise ValueError(f"scope {scope}: missing artifacts {sorted(groups - found)}, "
+                         f"unexpected artifacts {sorted(found - groups)}")
+
+    rows = []
+    batches = {}
+    folders = []
+    if "table1" in groups:
+        check_table1(source / "abcde-table1")
+        folders.append(source / "abcde-table1")
+    for group in sorted(groups - {"table1"}):
+        root = source / f"abcde-{group}" / "runs" / "abcde"
+        batch = read_json(root / "ledger.json")
+        check_keys(batch)
+        rows.extend(batch)
+        batches[group] = (root, batch)
+    if batches:
+        check_keys(rows, scope)
+        for group, (root, batch) in batches.items():
+            check_keys(batch, group)
+            for row in batch:
+                tag = f"{row['config']}_s{row['seed']}"
+                # Never search the checkout or another artifact for missing files.
+                shutil.copytree(root / tag, RUNS / tag)
+                folders.append(RUNS / tag / "eval")
+        validate_ledger(rows, scope)
+    check_sources(folders, args.source_run, args.allow_legacy)
+    if batches:
+        save_ledger(rows)
+        write_tables(rows)
+    if "table1" in groups:
+        # The single-directory Table 1 upload is unpacked directly at its root.
+        table = WORK / "results" / "table1"
+        table.mkdir(parents=True)
+        for filename in ("measurements.csv", "slopes.json"):
+            shutil.copyfile(source / "abcde-table1" / filename, table / filename)
+    write_json(WORK / "results" / "source.json",
+               {"run_id": args.source_run, "scope": scope, "validated_runs": len(rows),
+                "legacy": not (folders[0] / "source-run.txt").exists()})
+    return 0
 
 
 def cmd_check(args):
-    ledger = load_ledger()
-    if not ledger:
-        print("ledger is empty; nothing to check")
-        return 0
-    problems = []
-    ids = {}
-    for row in ledger:
-        ids.setdefault(row["ids_sha256"], []).append(row["config"])
-        metrics_path = _resolve_metrics(row["metrics_path"])
-        if metrics_path is None:
-            problems.append(f"{row['config']}_s{row['seed']}: missing {metrics_path}")
-            continue
-        metrics = read_json(metrics_path)
-        if metrics["manifest_sha256"] != row["manifest_sha256"]:
-            problems.append(f"{row['config']}_s{row['seed']}: manifest changed")
-        if metrics["steps"] != row["steps"]:
-            problems.append(f"{row['config']}_s{row['seed']}: steps changed")
-    if len(ids) != 1:
-        problems.append(f"{len(ids)} distinct validation-id digests")
-    print(f"runs checked: {len(ledger)}")
-    if problems:
-        print("inconsistent:")
-        for problem in problems:
-            print(" -", problem)
-        return 1
-    print("consistent: same ids, same manifest, same step count")
+    rows = load_ledger()
+    validate_local(rows, args.scope)
+    print(f"runs checked: {len(rows)}")
     return 0
 
 
@@ -378,13 +524,25 @@ def main(argv=None):
     run_parser.add_argument("--seeds", default="11,22,33")
     run_parser.add_argument("--force", action="store_true")
     run_parser.set_defaults(func=cmd_run)
-    sub.add_parser("merge", help="write CSV and summary").set_defaults(
-        func=lambda _args: merge())
-    sub.add_parser("check", help="cross-run consistency").set_defaults(func=cmd_check)
+    for command, handler in (("merge", lambda args: merge(args.scope)), ("check", cmd_check)):
+        command_parser = sub.add_parser(command)
+        command_parser.add_argument("--scope", choices=("all", *EXPERIMENTS))
+        command_parser.set_defaults(func=handler)
+    summary = sub.add_parser("summarize", help="stage and verify a single Actions run")
+    summary.add_argument("--artifacts", type=Path, required=True)
+    summary.add_argument("--scope", choices=SCOPES, required=True)
+    summary.add_argument("--source-run", type=int, required=True)
+    summary.add_argument("--allow-legacy", action="store_true",
+                         help="recover an older run only if all source markers are absent")
+    summary.set_defaults(func=summarize)
     args = parser.parse_args(argv)
-    return args.func(args) or 0
+    try:
+        return args.func(args) or 0
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        if args.command in ("run", "restore"):
+            raise
+        parser.exit(1, f"{args.command}: {error}\n")
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
