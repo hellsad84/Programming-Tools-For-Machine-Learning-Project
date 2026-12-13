@@ -176,7 +176,9 @@ jobs:
 
   stats:
     needs: [checks, innov]
-    if: always() && needs.checks.result == 'success'
+    # stats without the three seed artifacts has nothing to merge, so it is gated
+    # on the seed jobs too (a scope=checks run only proves the gates).
+    if: always() && needs.checks.result == 'success' && needs.innov.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
