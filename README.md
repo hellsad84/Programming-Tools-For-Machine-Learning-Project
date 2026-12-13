@@ -1,6 +1,6 @@
 # Attention Is All You Need — Weeks 1–5 Progress
 
-**Status:** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md). **Final submission:** Table 1/3 复现见 [release `V2.1`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/V2.1)（报告 `results/abcde/report-v2.pdf`）；本 README 上半部分的 Week 1–5 实验记录归档于 [release `v1.0`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v1.0)。
+**Status:** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md). **Final submission:** Table 1/3 复现见 [release `v2.1`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.1)（报告 `results/abcde/report-v2.pdf`）；本 README 上半部分的 Week 1–5 实验记录归档于 [release `v1.0`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v1.0)。
 
 ## Project purpose
 
