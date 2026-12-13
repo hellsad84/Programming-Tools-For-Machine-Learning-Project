@@ -1,0 +1,239 @@
+name: Innovation (width-matched heads)
+
+# 15 runs = 5 configurations x 3 seeds (base + four F configs), dispatched one
+# job per seed so each runner trains base and the four F configs together and
+# the pairing stays same-batch.
+#
+# `checks` gates everything: clean install, frozen data, the pilot and variant
+# tests, the innovation tests, the model self-check, the parameter audit against
+# real model instances, a 20-step beam-decoded smoke run, and a 20-step short
+# run of all four F configurations (shape wiring fails here in minutes instead
+# of after twelve 3,000-step runs).
+#
+# The Table 3 matrix is untouched: this workflow only reads configs/innov.json
+# and writes runs/innov + results/innov, so `experiment_matrix.py run --exp all`
+# still means the same 14 configurations.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'checks / run / all'
+        type: choice
+        options: [all, checks, run]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: innov-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Restore the frozen package
+        run: python experiment_matrix.py restore
+      - name: Setup check --full
+        run: python -m week2.check_setup --full
+      - name: Pilot tests (21)
+        run: python -m unittest discover -s tests -p 'test_week2*.py' -v
+      - name: Variant tests (12)
+        run: python -m unittest discover -s tests -p 'test_variants.py' -v
+      - name: Innovation tests
+        run: python -m unittest discover -s tests -p 'test_innov.py' -v
+      - name: Model self-check
+        run: python -m week2.model --check
+      - name: Parameter audit against model instances
+        run: python innov_matrix.py audit
+      - name: 20-step smoke with beam decoding
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          configs = json.loads(pathlib.Path('configs/innov.json').read_text())
+          pathlib.Path('runs').mkdir(exist_ok=True)
+          pathlib.Path('runs/smoke_config.json').write_text(json.dumps(configs['base']))
+          PY
+          python -m week2.train --config runs/smoke_config.json \
+            --heads 8 --seed 11 --steps 20 --out runs/smoke
+          python -m week2.evaluate --checkpoint runs/smoke/final.pt \
+            --limit 20 --out runs/smoke/eval
+      - name: Check the smoke predictions
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          out = pathlib.Path('runs/smoke/eval')
+          for name in ('valid.pred.de', 'valid.ref.de', 'valid.ids.txt', 'valid.src.en'):
+              path = out / name
+              assert path.is_file() and path.stat().st_size > 0, path
+              print(name, len(path.read_text(encoding='utf-8').splitlines()), 'lines')
+          metrics = json.loads((out / 'metrics.json').read_text())
+          assert metrics['decode'] == 'beam' and metrics['beam'] == 4, metrics['decode']
+          assert metrics['evaluated_pairs'] == 20
+          print('smoke ok: beam-4, 20 pairs, predictions written')
+          PY
+      - name: 20-step short run of the four F configurations
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          configs = json.loads(pathlib.Path('configs/innov.json').read_text())
+          pathlib.Path('runs/short').mkdir(parents=True, exist_ok=True)
+          for name in ('F_h1_dk16', 'F_h2_dk16', 'F_h4_dk16', 'F_h1_dk64'):
+              pathlib.Path(f'runs/short/{name}.json').write_text(json.dumps(configs[name]))
+          PY
+          for name in F_h1_dk16 F_h2_dk16 F_h4_dk16 F_h1_dk64; do
+            heads=$(python -c "import json;print(json.load(open('runs/short/$name.json'))['heads'])")
+            python -m week2.train --config runs/short/$name.json \
+              --heads "$heads" --seed 11 --steps 20 --out "runs/short/$name"
+            python -m week2.evaluate --checkpoint "runs/short/$name/final.pt" \
+              --limit 20 --out "runs/short/$name/eval"
+          done
+          python - <<'PY'
+          import csv, json, pathlib
+          expected = {'F_h1_dk16': 2409936, 'F_h2_dk16': 2484096,
+                      'F_h4_dk16': 2632416, 'F_h1_dk64': 2632416}
+          for name, params in expected.items():
+              out = pathlib.Path(f'runs/short/{name}/eval')
+              metrics = json.loads((out / 'metrics.json').read_text())
+              assert metrics['parameter_count'] == params, (name, metrics['parameter_count'])
+              assert metrics['decode'] == 'beam' and metrics['beam'] == 4, name
+              assert metrics['evaluated_pairs'] == 20, name
+              lines = {f: len((out / f).read_text(encoding='utf-8').splitlines())
+                       for f in ('valid.pred.de', 'valid.ref.de', 'valid.ids.txt')}
+              assert set(lines.values()) == {20}, (name, lines)
+              first = (out / 'valid.pred.de').read_text(encoding='utf-8').splitlines()[0]
+              print(f'{name}: params {params}, beam-4, 20 pairs, prediction "{first[:40]}"')
+          print('short run ok: all four F configurations train, decode and write predictions')
+          PY
+      - name: Sweep for junk the upload may have left at the repository root
+        run: |
+          test ! -e model_variants.py || (echo "model_variants.py belongs in week2/"; exit 1)
+          test ! -e test_variants.py || (echo "test_variants.py belongs in tests/"; exit 1)
+          test ! -e A_h1.json || (echo "loose config at the repository root"; exit 1)
+          echo "repository root is clean"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: innov-checks
+          path: |
+            results/innov/
+            runs/smoke/eval/
+            runs/short/*/eval/
+          if-no-files-found: warn
+
+  innov:
+    needs: checks
+    if: ${{ inputs.scope == 'all' || inputs.scope == 'run' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [11, 22, 33]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Restore the frozen package
+        run: python experiment_matrix.py restore
+      - name: Train base and the four F configurations for seed ${{ matrix.seed }}
+        run: python innov_matrix.py run --seeds ${{ matrix.seed }} --force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: innov-s${{ matrix.seed }}
+          path: |
+            results/innov/
+            runs/innov/ledger.json
+            runs/innov/configs/
+            runs/innov/*/resolved_config.json
+            runs/innov/*/environment.json
+            runs/innov/*/train_log.csv
+            runs/innov/*/eval/
+          if-no-files-found: error
+
+  stats:
+    needs: [checks, innov]
+    if: always() && needs.checks.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-week2.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-week2.txt
+      - name: Collect the three seed artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: innov-s*
+          path: downloaded
+      - name: Merge the ledgers and stage the run directories
+        run: |
+          python - <<'PY'
+          import glob, json, pathlib
+          rows = {}
+          for path in glob.glob('downloaded/**/runs/innov/ledger.json', recursive=True):
+              for row in json.loads(pathlib.Path(path).read_text()):
+                  rows[(row['config'], row['seed'])] = row
+          target = pathlib.Path('runs/innov')
+          target.mkdir(parents=True, exist_ok=True)
+          (target / 'ledger.json').write_text(json.dumps(list(rows.values()), indent=2))
+          print('merged rows:', len(rows))
+          PY
+          mkdir -p runs/innov
+          for dir in downloaded/*/runs/innov/*/; do
+            if [ -d "$dir" ]; then cp -R "$dir" runs/innov/; fi
+          done
+          for dir in downloaded/*/results/*/; do
+            if [ -d "$dir" ]; then mkdir -p results && cp -R "$dir" results/; fi
+          done
+          ls runs/innov | head -5
+      - name: Write the tables and check consistency
+        run: |
+          python innov_matrix.py merge
+          python innov_matrix.py check
+      - name: Self-pair zero check
+        run: python paired_stats.py --self-check --innov runs/innov --config F_h4_dk16 --resamples 100
+      - name: Paired statistics
+        run: |
+          if [ -d runs/abcde ]; then
+            python paired_stats.py --innov runs/innov --abcde runs/abcde \
+              --out results/innov/stats --resamples 1000
+          else
+            python paired_stats.py --innov runs/innov \
+              --out results/innov/stats --resamples 1000
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: innov-results
+          path: results/innov/
+          if-no-files-found: warn
