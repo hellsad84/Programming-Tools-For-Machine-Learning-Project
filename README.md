@@ -457,3 +457,13 @@ Eight heads won all six matched pairs in both environments. The mean advantage c
 | What data, and how is it verified? | [results/week4/data-check.md](results/week4/data-check.md) |
 | What were the twelve scores? | [results/week4/summary.md](results/week4/summary.md) |
 | Can a second person reproduce them? | [results/week4/reproduction-log.md](results/week4/reproduction-log.md) |
+
+## 复现结果：Table 1 / Table 2 / Table 3(A–E)
+
+- 报告：[PDF](results/abcde/report.pdf)
+- 汇总表：[summary.md](results/abcde/summary.md) · 明细：[runs.csv](results/abcde/runs.csv)
+- Table 1：[measurements.csv](results/table1/measurements.csv) · [图](results/table1/table1_scaling.png)
+- 实验入口：`experiment_matrix.py`（restore / run / merge / check）、`configs/abcde.json`
+- 42 次实验（14 配置 × 3 seeds）：Actions run #2，墙钟 1h 24m
+- 关键结论：d_model=128 下头数被每头维度 d_k 混杂（B 组 18.08 → 16.84 → 14.82）；learned ≈ sinusoidal；去掉 label smoothing 掉 0.55 BLEU
+- 范围外：WMT14 的 27.3/38.1、Table 4/5 句法分析
