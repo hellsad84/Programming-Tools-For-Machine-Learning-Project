@@ -327,6 +327,17 @@ def merge():
     return 0
 
 
+def _resolve_metrics(rel):
+    """Resolve a ledger metrics path: repo layout first, artifact layout second."""
+    direct = ROOT / rel
+    if direct.is_file():
+        return direct
+    for candidate in ROOT.glob(f"downloaded/**/{rel}"):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def cmd_check(args):
     ledger = load_ledger()
     if not ledger:
@@ -336,8 +347,8 @@ def cmd_check(args):
     ids = {}
     for row in ledger:
         ids.setdefault(row["ids_sha256"], []).append(row["config"])
-        metrics_path = ROOT / row["metrics_path"]
-        if not metrics_path.is_file():
+        metrics_path = _resolve_metrics(row["metrics_path"])
+        if metrics_path is None:
             problems.append(f"{row['config']}_s{row['seed']}: missing {metrics_path}")
             continue
         metrics = read_json(metrics_path)
