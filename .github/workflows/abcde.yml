@@ -24,6 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  ABCDE_WORK_DIR: abcde-work-${{ github.run_id }}-${{ github.run_attempt }}
   PYTHONUNBUFFERED: '1'
 
 jobs:
@@ -43,6 +44,16 @@ jobs:
           python -m pip install -r requirements-week2.txt
       - name: Restore the frozen package
         run: python experiment_matrix.py restore
+      - name: Summary regression tests
+        run: |
+          python - <<'PY'
+          import unittest
+          suite = unittest.defaultTestLoader.discover("tests", pattern="test_abcde_summary.py")
+          if not suite.countTestCases():
+              raise SystemExit("No ABCDE regression tests discovered")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          raise SystemExit(0 if result.wasSuccessful() else 1)
+          PY
       - name: Pilot tests
         run: |
           python -m unittest discover -s tests -p 'test_week2*.py' -v
@@ -83,11 +94,12 @@ jobs:
           python table1_complexity.py \
             --d 128 --ns 16,32,64,128,256,512,1024 \
             --reps 20 --warmup 5 --threads 4 \
-            --out results/table1
+            --out "$ABCDE_WORK_DIR/results/table1"
+          printf '%s\n' "$GITHUB_RUN_ID" > "$ABCDE_WORK_DIR/results/table1/source-run.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: abcde-table1
-          path: results/table1/
+          path: ${{ env.ABCDE_WORK_DIR }}/results/table1/
           if-no-files-found: error
 
   base_and_A:
@@ -116,10 +128,10 @@ jobs:
         with:
           name: abcde-A
           path: |
-            results/abcde/
-            runs/abcde/ledger.json
-            runs/abcde/*/resolved_config.json
-            runs/abcde/*/eval/
+            ${{ env.ABCDE_WORK_DIR }}/results/abcde/
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/ledger.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/resolved_config.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/eval/
           if-no-files-found: error
 
   B:
@@ -146,10 +158,10 @@ jobs:
         with:
           name: abcde-B
           path: |
-            results/abcde/
-            runs/abcde/ledger.json
-            runs/abcde/*/resolved_config.json
-            runs/abcde/*/eval/
+            ${{ env.ABCDE_WORK_DIR }}/results/abcde/
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/ledger.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/resolved_config.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/eval/
           if-no-files-found: error
 
   C:
@@ -176,10 +188,10 @@ jobs:
         with:
           name: abcde-C
           path: |
-            results/abcde/
-            runs/abcde/ledger.json
-            runs/abcde/*/resolved_config.json
-            runs/abcde/*/eval/
+            ${{ env.ABCDE_WORK_DIR }}/results/abcde/
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/ledger.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/resolved_config.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/eval/
           if-no-files-found: error
 
   D:
@@ -206,10 +218,10 @@ jobs:
         with:
           name: abcde-D
           path: |
-            results/abcde/
-            runs/abcde/ledger.json
-            runs/abcde/*/resolved_config.json
-            runs/abcde/*/eval/
+            ${{ env.ABCDE_WORK_DIR }}/results/abcde/
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/ledger.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/resolved_config.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/eval/
           if-no-files-found: error
 
   E:
@@ -236,15 +248,17 @@ jobs:
         with:
           name: abcde-E
           path: |
-            results/abcde/
-            runs/abcde/ledger.json
-            runs/abcde/*/resolved_config.json
-            runs/abcde/*/eval/
+            ${{ env.ABCDE_WORK_DIR }}/results/abcde/
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/ledger.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/resolved_config.json
+            ${{ env.ABCDE_WORK_DIR }}/runs/abcde/*/eval/
           if-no-files-found: error
 
   summary:
     needs: [checks, table1, base_and_A, B, C, D, E]
-    if: always() && needs.checks.result == 'success'
+    if: >-
+      ${{ !cancelled() && needs.checks.result == 'success' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -252,40 +266,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Collect ledgers
+      - name: Download this run's measurements
         uses: actions/download-artifact@v4
         with:
-          path: downloaded
-      - name: Merge the ledgers
+          pattern: 'abcde-*'
+          path: ${{ runner.temp }}/measurements
+      - name: Stage, validate and summarize
+        env:
+          SCOPE: ${{ inputs.scope }}
+          SOURCE_RUN: ${{ github.run_id }}
         run: |
-          python - <<'PY'
-          import glob, json, pathlib
-          rows = {}
-          for path in glob.glob('downloaded/**/runs/abcde/ledger.json', recursive=True):
-              for row in json.loads(pathlib.Path(path).read_text()):
-                  rows[(row['config'], row['seed'])] = row
-          target = pathlib.Path('runs/abcde')
-          target.mkdir(parents=True, exist_ok=True)
-          (target / 'ledger.json').write_text(json.dumps(list(rows.values()), indent=2))
-          print('merged rows:', len(rows))
-          PY
-      - name: Stage the downloaded run directories
-        run: |
-          mkdir -p runs/abcde
-          for dir in downloaded/*/runs/abcde/*/; do
-            if [ -d "$dir" ]; then cp -R "$dir" runs/abcde/; fi
-          done
-          for dir in downloaded/*/results/*/; do
-            if [ -d "$dir" ]; then mkdir -p results && cp -R "$dir" results/; fi
-          done
-          ls runs/abcde | head -5
-      - name: Write tables
-        run: |
-          python experiment_matrix.py merge
-          python experiment_matrix.py check
+          python experiment_matrix.py summarize \
+            --artifacts "$RUNNER_TEMP/measurements" --scope "$SCOPE" --source-run "$SOURCE_RUN"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: abcde-results
-          path: results/
-          if-no-files-found: warn
+          path: ${{ env.ABCDE_WORK_DIR }}/results/
+          if-no-files-found: error

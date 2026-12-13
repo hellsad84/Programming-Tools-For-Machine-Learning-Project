@@ -10,11 +10,19 @@ on:
       run_id:
         description: 'run id of the run that produced the abcde-* artifacts'
         required: true
-        default: '4901107150'
+        type: string
+      scope:
+        description: 'Scope of the original measurement run'
+        type: choice
+        options: [all, table1, A, B, C, D, E]
+        default: all
 
 permissions:
   contents: read
   actions: read
+
+env:
+  ABCDE_WORK_DIR: abcde-work-${{ github.run_id }}-${{ github.run_attempt }}
 
 jobs:
   merge:
@@ -25,36 +33,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Download the artifacts of that run
+      - name: Validate the source run ID
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -D downloaded
-      - name: Stage, merge and check
+          SOURCE_RUN: ${{ inputs.run_id }}
+        run: '[[ "$SOURCE_RUN" =~ ^[1-9][0-9]*$ ]]'
+      - name: Download only the selected run's measurements
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.run_id }}
+          pattern: 'abcde-*'
+          path: ${{ runner.temp }}/measurements
+      - name: Stage, validate and summarize
+        env:
+          SCOPE: ${{ inputs.scope }}
+          SOURCE_RUN: ${{ inputs.run_id }}
         run: |
-          mkdir -p runs/abcde results
-          for dir in downloaded/*/runs/abcde/*/; do
-            if [ -d "$dir" ]; then cp -R "$dir" runs/abcde/; fi
-          done
-          for dir in downloaded/*/results/*/; do
-            if [ -d "$dir" ]; then cp -R "$dir" results/; fi
-          done
-          ls runs/abcde | wc -l
-          python - <<'PY'
-          import glob, json, pathlib
-          rows = {}
-          for path in glob.glob('downloaded/**/runs/abcde/ledger.json', recursive=True):
-              for row in json.loads(pathlib.Path(path).read_text()):
-                  rows[(row['config'], row['seed'])] = row
-          target = pathlib.Path('runs/abcde')
-          target.mkdir(parents=True, exist_ok=True)
-          (target / 'ledger.json').write_text(json.dumps(list(rows.values()), indent=2))
-          print('merged rows:', len(rows))
-          PY
-          python experiment_matrix.py merge
-          python experiment_matrix.py check
+          python experiment_matrix.py summarize --allow-legacy \
+            --artifacts "$RUNNER_TEMP/measurements" --scope "$SCOPE" --source-run "$SOURCE_RUN"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: abcde-results
-          path: results/
-          if-no-files-found: warn
+          path: ${{ env.ABCDE_WORK_DIR }}/results/
+          if-no-files-found: error
