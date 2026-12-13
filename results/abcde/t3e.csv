@@ -1,0 +1,2 @@
+group,config,runs,heads,d_k,layers,d_model,dropout,pe,params,bleu_mean,bleu_sd,nll_mean,delta_bleu,delta_sd,ids_sha256
+E,E_learned,3,8,16,3,128,0.1,learned,4209056,18.2455,0.3296,3.3821,0.1636,0.3991,b517c42bb5b40909222ebec200df00a13c25590684cec2c4da6a7127d0497300
