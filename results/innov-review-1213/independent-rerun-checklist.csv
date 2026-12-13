@@ -1,0 +1,43 @@
+config,seed,archived_bleu,independent_rerun_bleu,required_evidence,purpose
+A_h1,11,17.780757078068433,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json","Measure BLEU drift; collect predictions, references and sentence IDs for the width-128 paired comparison"
+A_h1,22,19.859893968070516,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json","Measure BLEU drift; collect predictions, references and sentence IDs for the width-128 paired comparison"
+A_h1,33,19.04564338831336,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json","Measure BLEU drift; collect predictions, references and sentence IDs for the width-128 paired comparison"
+A_h16,11,16.940791255949676,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+A_h16,22,16.694123270527392,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+A_h16,33,16.390598810643702,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+A_h4,11,19.201566598969578,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json","Measure BLEU drift; collect predictions, references and sentence IDs for the width-128 paired comparison"
+A_h4,22,19.012353238365655,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json","Measure BLEU drift; collect predictions, references and sentence IDs for the width-128 paired comparison"
+A_h4,33,18.80816866867322,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json","Measure BLEU drift; collect predictions, references and sentence IDs for the width-128 paired comparison"
+B_dk4,11,15.438267945213495,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+B_dk4,22,14.876004935951718,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+B_dk4,33,14.150341195260367,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+B_dk8,11,17.823003338360376,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+B_dk8,22,16.966405007818576,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+B_dk8,33,15.718021645658311,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_N1,11,22.280027410641548,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_N1,22,21.722108640399863,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_N1,33,22.24031376356275,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_N2,11,20.147188920270978,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_N2,22,19.96913472130158,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_N2,33,20.564794682842027,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_N4,11,17.212800430383133,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_N4,22,16.15901800841563,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_N4,33,16.318919011269163,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_w256,11,20.536783653206324,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_w256,22,21.94327575897316,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+C_w256,33,21.11947788692277,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+D_ls0,11,18.238082141627785,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+D_ls0,22,17.15449831209914,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+D_ls0,33,17.19959206726354,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+D_p0,11,18.381592709711505,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+D_p0,22,18.32445471672669,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+D_p0,33,18.416552995578865,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+D_p02,11,14.204259757601012,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+D_p02,22,13.536703401029058,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+D_p02,33,12.099798810055486,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+E_learned,11,18.486379552826627,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+E_learned,22,18.380324828226673,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+E_learned,33,17.869842057538136,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+base,11,18.609957504048833,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+base,22,17.760983530323514,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
+base,33,17.87476265994339,,"Run URL or environment record, commit SHA, runs.csv and eval/metrics.json",Measure BLEU drift
