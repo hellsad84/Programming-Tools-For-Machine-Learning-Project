@@ -467,6 +467,8 @@
     "beam": 4,
     "length_penalty": 0.6
   },
+  "D_p03": { ...与 D_p02 相同，把 "dropout": 0.2 改成 0.3... },
+  "D_ls02": { ...与 D_ls0 相同，把 "label_smoothing": 0.0 改成 0.2... }
   "E_learned": {
     "data_dir": "data/week2",
     "layers": 3,
