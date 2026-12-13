@@ -1,0 +1,4 @@
+family,label,system,reference,metric,delta_mean,delta_sd,ci95_low,ci95_high,p_signflip_seed,seed_deltas,corpus_delta_mean,corpus_ci95_low,corpus_ci95_high,p_bootstrap,p_holm
+secondary_abcde,A_h1 vs replicated base,A_h1,base,bleu,0.81353,1.496407,-2.90405,4.53111,0.5,s11 -0.83 s22 +2.10 s33 +1.17,0.807229,0.359882,1.221967,0.001998,0.005994
+secondary_abcde,A_h4 vs replicated base,A_h4,base,bleu,0.925462,0.329952,0.105749,1.745174,0.25,s11 +0.59 s22 +1.25 s33 +0.93,0.924352,0.524002,1.313038,0.001998,0.005994
+secondary_abcde,A_h16 vs replicated base,A_h16,base,bleu,-1.40673,0.308529,-2.17322,-0.64024,0.25,s11 -1.67 s22 -1.07 s33 -1.48,-1.415213,-1.793779,-1.016134,0.001998,0.005994

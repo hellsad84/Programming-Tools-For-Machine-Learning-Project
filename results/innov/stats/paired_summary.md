@@ -25,8 +25,25 @@ Training level: n = 3 seeds, paired by seed, descriptive 95% interval with t(0.9
 - F_h4_dk16 vs same-batch base: per-seed ΔBLEU s11 -0.84 s22 +0.62 s33 +0.04
 - F_h1_dk64 vs same-batch base: per-seed ΔBLEU s11 +0.21 s22 +1.45 s33 +0.31
 
-## Not computed
+## abcde / primary family
 
-- width 128 (A_h4 vs A_h1) and the three A-vs-base rows need the archived Table 3 predictions: download the `abcde-*` artifacts and pass `--abcde <dir>/runs/abcde` (the archived run directory keeps eval/valid.pred.de).
+| contrast | metric | seed Δ mean | SD | seed 95% CI | corpus Δ | corpus 95% CI | p (bootstrap) | p (Holm) |
+|---|---|---:|---:|---|---:|---|---:|---:|
+| width 128: 4 heads vs 1 head | bleu | +0.11 | 1.17 | [-2.80, +3.03] | +0.12 | [-0.26, +0.54] | 0.637 | 0.637 |
+| width 128: 4 heads vs 1 head | chrf | +0.10 | 0.21 | [-0.41, +0.62] | +0.10 | [-0.19, +0.39] | 0.531 | 0.531 |
+
+- width 128: 4 heads vs 1 head: per-seed ΔBLEU s11 +1.42 s22 -0.85 s33 -0.24
+
+## abcde / secondary family
+
+| contrast | metric | seed Δ mean | SD | seed 95% CI | corpus Δ | corpus 95% CI | p (bootstrap) | p (Holm) |
+|---|---|---:|---:|---|---:|---|---:|---:|
+| A_h1 vs replicated base | bleu | +0.81 | 1.50 | [-2.90, +4.53] | +0.81 | [+0.36, +1.22] | 0.002 | 0.006 |
+| A_h4 vs replicated base | bleu | +0.93 | 0.33 | [+0.11, +1.75] | +0.92 | [+0.52, +1.31] | 0.002 | 0.006 |
+| A_h16 vs replicated base | bleu | -1.41 | 0.31 | [-2.17, -0.64] | -1.42 | [-1.79, -1.02] | 0.002 | 0.006 |
+
+- A_h1 vs replicated base: per-seed ΔBLEU s11 -0.83 s22 +2.10 s33 +1.17
+- A_h4 vs replicated base: per-seed ΔBLEU s11 +0.59 s22 +1.25 s33 +0.93
+- A_h16 vs replicated base: per-seed ΔBLEU s11 -1.67 s22 -1.07 s33 -1.48
 
 Reading rule (locked before launch): the equal-parameter contrasts are the primary tests. A 4-head-vs-1-head effect is reported as a split effect only if both widths point the same way, the corpus interval excludes zero and the Holm-corrected p is below 0.05; if the two widths disagree the result is a width effect; if an interval spans zero the design is underpowered.
