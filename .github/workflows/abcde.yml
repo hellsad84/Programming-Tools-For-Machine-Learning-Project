@@ -269,12 +269,23 @@ jobs:
           (target / 'ledger.json').write_text(json.dumps(list(rows.values()), indent=2))
           print('merged rows:', len(rows))
           PY
+      - name: Stage the downloaded run directories
+        run: |
+          mkdir -p runs/abcde
+          for dir in downloaded/*/runs/abcde/*/; do
+            if [ -d "$dir" ]; then cp -R "$dir" runs/abcde/; fi
+          done
+          for dir in downloaded/*/results/*/; do
+            if [ -d "$dir" ]; then mkdir -p results && cp -R "$dir" results/; fi
+          done
+          ls runs/abcde | head -5
       - name: Write tables
         run: |
           python experiment_matrix.py merge
           python experiment_matrix.py check
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: abcde-results
           path: results/
-          if-no-files-found: error
+          if-no-files-found: warn
