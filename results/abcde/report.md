@@ -1,4 +1,4 @@
-# Attention Is All You Need：资源受限条件下的五表复现
+# Attention Is All You Need：更新复现
 
 编程工具与机器学习 · 组员一（Table 1 / Table 3） · 2026 年 12 月
 
