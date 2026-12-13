@@ -1,0 +1,60 @@
+name: ABCDE merge
+
+# Rebuild results/abcde from the artifacts of an existing measurement run.
+# Use this when the measurement jobs succeeded but the summary job failed:
+# it costs two minutes instead of re-running 42 trainings.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'run id of the run that produced the abcde-* artifacts'
+        required: true
+        default: '4901107150'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download the artifacts of that run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -D downloaded
+      - name: Stage, merge and check
+        run: |
+          mkdir -p runs/abcde results
+          for dir in downloaded/*/runs/abcde/*/; do
+            if [ -d "$dir" ]; then cp -R "$dir" runs/abcde/; fi
+          done
+          for dir in downloaded/*/results/*/; do
+            if [ -d "$dir" ]; then cp -R "$dir" results/; fi
+          done
+          ls runs/abcde | wc -l
+          python - <<'PY'
+          import glob, json, pathlib
+          rows = {}
+          for path in glob.glob('downloaded/**/runs/abcde/ledger.json', recursive=True):
+              for row in json.loads(pathlib.Path(path).read_text()):
+                  rows[(row['config'], row['seed'])] = row
+          target = pathlib.Path('runs/abcde')
+          target.mkdir(parents=True, exist_ok=True)
+          (target / 'ledger.json').write_text(json.dumps(list(rows.values()), indent=2))
+          print('merged rows:', len(rows))
+          PY
+          python experiment_matrix.py merge
+          python experiment_matrix.py check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: abcde-results
+          path: results/
+          if-no-files-found: warn
