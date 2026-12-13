@@ -1,0 +1,5 @@
+family,label,system,reference,metric,delta_mean,delta_sd,ci95_low,ci95_high,p_signflip_seed,seed_deltas,corpus_delta_mean,corpus_ci95_low,corpus_ci95_high,p_bootstrap,p_holm
+secondary_innov,F_h1_dk16 vs same-batch base,F_h1_dk16,base,bleu,-1.439639,1.937133,-6.252133,3.372855,0.25,s11 -3.68 s22 -0.35 s33 -0.30,-1.450619,-1.896184,-1.064663,0.001998,0.007992
+secondary_innov,F_h2_dk16 vs same-batch base,F_h2_dk16,base,bleu,-1.172925,2.383712,-7.094871,4.749021,0.75,s11 -0.34 s22 +0.68 s33 -3.86,-1.17573,-1.604682,-0.763171,0.001998,0.007992
+secondary_innov,F_h4_dk16 vs same-batch base,F_h4_dk16,base,bleu,-0.061886,0.73243,-1.881489,1.757718,1.0,s11 -0.84 s22 +0.62 s33 +0.04,-0.069952,-0.470165,0.334686,0.737263,0.737263
+secondary_innov,F_h1_dk64 vs same-batch base,F_h1_dk64,base,bleu,0.65778,0.685293,-1.044719,2.360278,0.25,s11 +0.21 s22 +1.45 s33 +0.31,0.646352,0.2284,1.035056,0.005994,0.011988

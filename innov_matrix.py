@@ -275,10 +275,11 @@ def cmd_merge(args=None):
     lines = ["# Innovation batch summary", "",
              f"runs recorded: {len(ledger)} (expected 15 = 5 configs x 3 seeds)", ""]
     digests = {row["ids_sha256"] for row in ledger}
-    if len(digests) == len({row["seed"] for row in ledger}):
-        lines.append("validation ids: one digest per seed, identical across configs")
+    if len(digests) == 1:
+        lines.append("validation ids: identical across all runs "
+                     f"({ledger[0]['ids_sha256'][:16]}...)")
     else:
-        lines.append("validation ids: **more than one digest per seed -- check before reporting**")
+        lines.append("validation ids: **DIFFERENT ACROSS RUNS — check before reporting**")
     lines.append("")
     lines.append("| config | h | d_k=d_v | width | params | BLEU mean | SD | "
                  "Δ vs same-batch base | Δ SD | NLL |")

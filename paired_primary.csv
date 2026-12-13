@@ -1,0 +1,3 @@
+family,label,system,reference,metric,delta_mean,delta_sd,ci95_low,ci95_high,p_signflip_seed,seed_deltas,corpus_delta_mean,corpus_ci95_low,corpus_ci95_high,p_bootstrap,p_holm
+primary,width 64: 4 heads vs 1 head,F_h4_dk16,F_h1_dk64,bleu,-0.719665,0.400789,-1.71536,0.276029,0.25,s11 -1.05 s22 -0.83 s33 -0.27,-0.716304,-1.109657,-0.328322,0.001998,0.001998
+primary,width 64: 4 heads vs 1 head,F_h4_dk16,F_h1_dk64,chrf,-0.701132,0.250464,-1.32337,-0.078895,0.25,s11 -0.96 s22 -0.68 s33 -0.46,-0.698216,-1.001863,-0.416249,0.001998,0.001998
