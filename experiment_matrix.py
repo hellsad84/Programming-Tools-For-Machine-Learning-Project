@@ -40,7 +40,7 @@ EXPERIMENTS = {
     "A": ["A_h1", "A_h4", "A_h16"],
     "B": ["B_dk4", "B_dk8"],
     "C": ["C_N1", "C_N2", "C_N4", "C_w256"],
-    "D": ["D_p0", "D_p02", "D_p03", "D_ls0", "D_ls02"],
+    "D": ["D_p0", "D_p02", "D_ls0"],
     "E": ["E_learned"],
 }
 GROUP_OF = {name: group for group, names in EXPERIMENTS.items() for name in names}
@@ -387,3 +387,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
