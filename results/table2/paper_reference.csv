@@ -1,0 +1,7 @@
+
+model,en_de_bleu,training_flops,parameters,training_steps,gpu_count,training_hours,gpu_hours
+GNMT_RL,24.60,23000000000000000000,,,,,
+ConvS2S,25.16,9600000000000000000,,,,,
+MoE,26.03,20000000000000000000,,,,,
+Transformer_Base,27.30,3300000000000000000,65000000,100000,8,12,96
+Transformer_Big,28.40,23000000000000000000,213000000,300000,8,84,672
