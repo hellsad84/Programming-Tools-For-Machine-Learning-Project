@@ -467,3 +467,6 @@ Eight heads won all six matched pairs in both environments. The mean advantage c
 - 42 次实验（14 配置 × 3 seeds）：Actions run #2，墙钟 1h 24m
 - 关键结论：d_model=128 下头数被每头维度 d_k 混杂（B 组 18.08 → 16.84 → 14.82）；learned ≈ sinusoidal；去掉 label smoothing 掉 0.55 BLEU
 - 范围外：WMT14 的 27.3/38.1、Table 4/5 句法分析
+- > 工程记录：Actions run #2 的 42 次训练与 6 个 artifact 全部成功，但最后的 `summary` 步骤
+> 因按仓库根目录解析 `runs/abcde/*/metrics.json` 而失败（artifact 实际位于 `downloaded/` 下）。
+> 表由后续 `ABCDE merge` workflow 从同一批 artifact 重建，路径解析已修复（commit 33c7f92）。
