@@ -470,3 +470,9 @@ Eight heads won all six matched pairs in both environments. The mean advantage c
 - > 工程记录：Actions run #2 的 42 次训练与 6 个 artifact 全部成功，但最后的 `summary` 步骤
 > 因按仓库根目录解析 `runs/abcde/*/metrics.json` 而失败（artifact 实际位于 `downloaded/` 下）。
 > 表由后续 `ABCDE merge` workflow 从同一批 artifact 重建，路径解析已修复（commit 33c7f92）。
+
+### 创新批次（等参切分）
+- 配置：configs/innov.json（base + 四个 F）
+- 入口：innov_matrix.py / .github/workflows/innov.yml / paired_stats.py
+- 结果：results/innov/report.md（主对照 −0.72, p=0.002；宽 128 +0.12, p=0.637）
+- 报告：results/abcde/report-v2.pdf（第 5.6 节）
