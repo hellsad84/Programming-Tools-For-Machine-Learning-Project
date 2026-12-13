@@ -1,0 +1,205 @@
+[
+  {
+    "label": "width 64: 4 heads vs 1 head",
+    "system": "F_h4_dk16",
+    "reference": "F_h1_dk64",
+    "metrics": {
+      "bleu": {
+        "seed_level": {
+          "seeds": [
+            11,
+            22,
+            33
+          ],
+          "deltas": [
+            -1.052363,
+            -0.831913,
+            -0.27472
+          ],
+          "delta_mean": -0.719665,
+          "delta_sd": 0.400789,
+          "ci95_low": -1.71536,
+          "ci95_high": 0.276029,
+          "p_signflip_seed": 0.25,
+          "n_seeds": 3
+        },
+        "corpus_level": {
+          "resamples": 1000,
+          "delta_mean": -0.716304,
+          "ci95_low": -1.109657,
+          "ci95_high": -0.328322,
+          "p_bootstrap": 0.001998,
+          "p_holm": 0.001998
+        }
+      },
+      "chrf": {
+        "seed_level": {
+          "seeds": [
+            11,
+            22,
+            33
+          ],
+          "deltas": [
+            -0.96026,
+            -0.682797,
+            -0.46034
+          ],
+          "delta_mean": -0.701132,
+          "delta_sd": 0.250464,
+          "ci95_low": -1.32337,
+          "ci95_high": -0.078895,
+          "p_signflip_seed": 0.25,
+          "n_seeds": 3
+        },
+        "corpus_level": {
+          "resamples": 1000,
+          "delta_mean": -0.698216,
+          "ci95_low": -1.001863,
+          "ci95_high": -0.416249,
+          "p_bootstrap": 0.001998,
+          "p_holm": 0.001998
+        }
+      }
+    }
+  },
+  {
+    "label": "F_h1_dk16 vs same-batch base",
+    "system": "F_h1_dk16",
+    "reference": "base",
+    "metrics": {
+      "bleu": {
+        "seed_level": {
+          "seeds": [
+            11,
+            22,
+            33
+          ],
+          "deltas": [
+            -3.676262,
+            -0.346306,
+            -0.296349
+          ],
+          "delta_mean": -1.439639,
+          "delta_sd": 1.937133,
+          "ci95_low": -6.252133,
+          "ci95_high": 3.372855,
+          "p_signflip_seed": 0.25,
+          "n_seeds": 3
+        },
+        "corpus_level": {
+          "resamples": 1000,
+          "delta_mean": -1.450619,
+          "ci95_low": -1.896184,
+          "ci95_high": -1.064663,
+          "p_bootstrap": 0.001998,
+          "p_holm": 0.007992
+        }
+      }
+    }
+  },
+  {
+    "label": "F_h2_dk16 vs same-batch base",
+    "system": "F_h2_dk16",
+    "reference": "base",
+    "metrics": {
+      "bleu": {
+        "seed_level": {
+          "seeds": [
+            11,
+            22,
+            33
+          ],
+          "deltas": [
+            -0.337807,
+            0.680863,
+            -3.861831
+          ],
+          "delta_mean": -1.172925,
+          "delta_sd": 2.383712,
+          "ci95_low": -7.094871,
+          "ci95_high": 4.749021,
+          "p_signflip_seed": 0.75,
+          "n_seeds": 3
+        },
+        "corpus_level": {
+          "resamples": 1000,
+          "delta_mean": -1.17573,
+          "ci95_low": -1.604682,
+          "ci95_high": -0.763171,
+          "p_bootstrap": 0.001998,
+          "p_holm": 0.007992
+        }
+      }
+    }
+  },
+  {
+    "label": "F_h4_dk16 vs same-batch base",
+    "system": "F_h4_dk16",
+    "reference": "base",
+    "metrics": {
+      "bleu": {
+        "seed_level": {
+          "seeds": [
+            11,
+            22,
+            33
+          ],
+          "deltas": [
+            -0.839415,
+            0.615045,
+            0.038713
+          ],
+          "delta_mean": -0.061886,
+          "delta_sd": 0.73243,
+          "ci95_low": -1.881489,
+          "ci95_high": 1.757718,
+          "p_signflip_seed": 1.0,
+          "n_seeds": 3
+        },
+        "corpus_level": {
+          "resamples": 1000,
+          "delta_mean": -0.069952,
+          "ci95_low": -0.470165,
+          "ci95_high": 0.334686,
+          "p_bootstrap": 0.737263,
+          "p_holm": 0.737263
+        }
+      }
+    }
+  },
+  {
+    "label": "F_h1_dk64 vs same-batch base",
+    "system": "F_h1_dk64",
+    "reference": "base",
+    "metrics": {
+      "bleu": {
+        "seed_level": {
+          "seeds": [
+            11,
+            22,
+            33
+          ],
+          "deltas": [
+            0.212948,
+            1.446958,
+            0.313434
+          ],
+          "delta_mean": 0.65778,
+          "delta_sd": 0.685293,
+          "ci95_low": -1.044719,
+          "ci95_high": 2.360278,
+          "p_signflip_seed": 0.25,
+          "n_seeds": 3
+        },
+        "corpus_level": {
+          "resamples": 1000,
+          "delta_mean": 0.646352,
+          "ci95_low": 0.2284,
+          "ci95_high": 1.035056,
+          "p_bootstrap": 0.005994,
+          "p_holm": 0.011988
+        }
+      }
+    }
+  }
+]
