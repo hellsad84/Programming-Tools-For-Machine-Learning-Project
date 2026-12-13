@@ -1,0 +1,55 @@
+
+=== TABLE 2 VERIFICATION ===
+
+[PASS] Six parameter configurations
+[PASS] Base_Tied: theoretical = actual
+[PASS] Base_Tied: paper error within 5%
+[PASS] Base_Untied: theoretical = actual
+[PASS] Big_Tied: theoretical = actual
+[PASS] Big_Tied: paper error within 5%
+[PASS] Big_Untied: theoretical = actual
+[PASS] Reduced_Tied: theoretical = actual
+[PASS] Reduced_Untied: theoretical = actual
+[PASS] Base: weight tying saves exactly 2Vd
+[PASS] Big: weight tying saves exactly 2Vd
+[PASS] Reduced: weight tying saves exactly 2Vd
+[PASS] Two FLOPs configurations
+[PASS] Reduced_Tied: parameter count consistent
+[PASS] Reduced_Tied: analytical = counted forward FLOPs
+[PASS] Reduced_Tied: total FLOPs consistent
+[PASS] Reduced_Tied: backward = 2 x forward
+[PASS] Reduced_Untied: parameter count consistent
+[PASS] Reduced_Untied: analytical = counted forward FLOPs
+[PASS] Reduced_Untied: total FLOPs consistent
+[PASS] Reduced_Untied: backward = 2 x forward
+[PASS] Tied and untied counted FLOPs are equal
+[PASS] 24 training cost records
+[PASS] All training cost calculations consistent
+[PASS] Ten benchmark records
+[PASS] Two benchmark summaries
+[PASS] Reduced_Tied: five repeats
+[PASS] Reduced_Tied: benchmark statistics consistent
+[PASS] Reduced_Untied: five repeats
+[PASS] Reduced_Untied: benchmark statistics consistent
+Mean paired gain: 0.78%
+Sample SD: 2.16%
+95% CI: [-1.90%, 3.46%]
+[PASS] File exists: params.csv
+[PASS] File exists: flops.csv
+[PASS] File exists: cost.csv
+[PASS] File exists: benchmark_repeats.csv
+[PASS] File exists: benchmark_summary.csv
+[PASS] File exists: paper_reference.csv
+[PASS] File exists: summary.md
+[PASS] File exists: parameter_comparison.png
+[PASS] File exists: parameter_comparison.pdf
+[PASS] File exists: weight_tying_effect.png
+[PASS] File exists: weight_tying_effect.pdf
+[PASS] File exists: computational_cost.png
+[PASS] File exists: computational_cost.pdf
+[PASS] File exists: cpu_throughput.png
+[PASS] File exists: cpu_throughput.pdf
+
+==============================
+ALL TABLE 2 CHECKS PASSED
+==============================

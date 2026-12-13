@@ -1,0 +1,3 @@
+model,parameters,weight_tying,batch_size,source_length,target_length,source_target_tokens,analytical_forward_flops,counted_forward_flops,counted_backward_flops,counted_total_flops,approximate_6pt_flops,flops_per_target_token,loss,device,torch_version
+Reduced_Tied,1905056,True,1,32,32,64,125566976,125566976,251133952,376700928,731541504,11771904.0,8.365588188171387,cpu,2.15.0
+Reduced_Untied,2929056,False,1,32,32,64,125566976,125566976,251133952,376700928,1124757504,11771904.0,8.314582824707031,cpu,2.15.0
