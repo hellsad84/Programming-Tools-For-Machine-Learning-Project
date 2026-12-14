@@ -1,0 +1,7 @@
+model,layers,d_model,d_ff,heads,vocab_size,weight_tying,theoretical_params,actual_params,difference,paper_params,paper_error_percent,fp32_weight_mb
+Base_Tied,6,512,2048,8,37000,True,63121544,63121544,0,65000000,-2.8899,252.486
+Base_Untied,6,512,2048,8,37000,False,101009544,101009544,0,,,404.038
+Big_Tied,6,1024,4096,16,37000,True,214286472,214286472,0,213000000,0.604,857.146
+Big_Untied,6,1024,4096,16,37000,False,290062472,290062472,0,,,1160.25
+Reduced_Tied,3,128,512,8,4000,True,1905056,1905056,0,,,7.62
+Reduced_Untied,3,128,512,8,4000,False,2929056,2929056,0,,,11.716
