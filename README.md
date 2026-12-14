@@ -1,8 +1,19 @@
 # Attention Is All You Need — Weeks 1–5 Progress
 
-**Final submission:** [Report PDF](results/abcde/report-v2.pdf) · [Report source](results/abcde/report-v2.md) · [Independent rerun](results/abcde/drift.md) · [Final paired statistics](results/paired-randomization-review/README.md).
+**Final submission:** [Revised English report (PDF)](results/abcde/report-en.pdf) | [Report source](results/abcde/report-en.md) · [Figure code and data](report-figures/README.md) · [Independent rerun](results/abcde/drift.md) · [Final paired statistics](results/paired-randomization-review/README.md).
 
-本项目在缩小规模下复现 Table 1（复杂度）、Table 2（参数量与计算成本）和 Table 3(A–E)（设计消融），并补做同宽、同参的头数切分对照。GitHub [release `v2.2`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.2) 为最终提交版，[v2.1](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.1) 为历史快照；当前报告以上方链接为准。最近三天（12–14 日）的具体新增内容见文末「最近三天新增」一节。
+本项目在缩小规模下复现 Table 1（复杂度）、Table 2（参数量与计算成本）和 Table 3(A–E)（设计消融），并补做同宽、同参的头数切分对照。GitHub [release `v2.2`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.2) 是实验数据和代码的证据快照，不含此英文终稿，[v2.1](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.1) 为历史快照；英文终稿以上方链接为准；[较早的中文报告](results/abcde/report-v2.pdf)保留供查阅。最近三天（12–14 日）的具体新增内容见文末「最近三天新增」一节。
+
+### Regenerate the report figures
+
+From the repository root, use Python 3.13 in a separate virtual environment:
+
+```bash
+python -m pip install -r report-figures/requirements.txt
+python report-figures/plot_report.py --out figures --formats png
+```
+
+This redraws the underlying plots from the bundled inputs without retraining. The final PDF uses revised layouts for some figures; see the matching PNGs in `results/abcde/figures-en/`.
 
 **Weeks 1–5（历史记录，见 [release `v1.0`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v1.0)）：** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md).
 
