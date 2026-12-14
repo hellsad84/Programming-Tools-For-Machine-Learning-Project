@@ -1,6 +1,10 @@
 # Attention Is All You Need — Weeks 1–5 Progress
 
-**Status:** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md). **Final submission:** Table 1/3 复现见 [release `v2.1`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.1)（报告 `results/abcde/report-v2.pdf`）；本 README 上半部分的 Week 1–5 实验记录归档于 [release `v1.0`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v1.0)。
+**Final submission:** [Report PDF](results/abcde/report-v2.pdf) · [Report source](results/abcde/report-v2.md) · [Independent rerun](results/abcde/drift.md) · [Final paired statistics](results/paired-randomization-review/README.md).
+
+本项目在缩小规模下复现 Table 1（复杂度）、Table 2（参数量与计算成本）和 Table 3(A–E)（设计消融），并补做同宽、同参的头数切分对照。GitHub [release `v2.1`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.1) 为历史快照；当前报告以上方链接为准。
+
+**Weeks 1–5（历史记录，见 [release `v1.0`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v1.0)）：** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md).
 
 ## Project purpose
 
@@ -475,5 +479,5 @@ Eight heads won all six matched pairs in both environments. The mean advantage c
 ### 创新批次（等参切分）
 - 配置：configs/innov.json（base + 四个 F）
 - 入口：innov_matrix.py / .github/workflows/innov.yml / paired_stats.py
-- 结果：results/innov/report.md（主对照 −0.72, p=0.002；宽 128 +0.11, p=0.637）
+- 最终结果见[配对随机化分析](results/paired-randomization-review/README.md)：宽 64，−0.72 BLEU（Holm p = 0.0016）；宽 128，+0.11 BLEU（Holm p = 0.5613，区间跨零）。[原分析](results/innov/report.md)留作历史记录。
 - 报告：results/abcde/report-v2.pdf（第 5.6 节）

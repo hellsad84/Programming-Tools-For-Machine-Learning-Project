@@ -1,5 +1,7 @@
 # 创新批次结果：等参切分（宽头 vs 多个窄头）
 
+> **历史分析。** 本文保留原 bootstrap 检验及原结论供追溯。提交与引用请以[最终配对随机化分析](../paired-randomization-review/README.md)、[结果表](../paired-randomization-review/paired-results.csv)及[最终报告](../abcde/report-v2.pdf)为准。
+
 15 次训练（5 配置 × 3 seed × 3,000 步、beam-4、1,014 验证句）在 run #2 完成，`checks` 19/19 步绿，三个 seed job 并行，配对统计由 `paired_stats.py` 出（种子层 + 语料层 bootstrap + Holm）。
 
 ## 一、数据可用性
