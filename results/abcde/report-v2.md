@@ -48,7 +48,7 @@
 | 卷积 | 0.555 | 0.555（约 0.0%） | 0.614（+10.7%） |
 | 受限注意力 | 1.030 | 1.055（+2.4%） | 0.963（−6.5%） |
 
-按本节统一口径，Windows 重测只有自注意力超过 15%；GitHub Actions #4 四项均通过。这是相对归档的重复性检验，不是对理论斜率的验收。数据见 [Windows 重测](../table1/second-measurement/README.md) 和 [GitHub Actions #4 计时](independent-20261213/table1-timings.csv)。
+按本节统一口径，Windows 重测只有自注意力超过 15%；GitHub Actions #4 四项均通过。这是相对归档的重复性检验，不是对理论斜率的验收。数据见 [Windows 重测](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/blob/a41c884/results/table1/second-measurement/README.md) 和 [GitHub Actions #4 计时](independent-20261213/table1-timings.csv)。
 
 三个观察：
 
@@ -167,7 +167,7 @@ Table 3(A) 里改头数会同时改 d_k，所以“多头更好”与“每头�
 
 **次要对照。** 单头宽 64 的 `F_h1_dk64` 比同批重训基线高 +0.66 BLEU（语料层 95% 区间 [+0.22, +1.08]，Holm 校正 p = 0.0046；种子层描述性区间 [−1.04, +2.36]）。七个次要 BLEU 对照作为一组单独校正，调整后 p 在 0.0007–0.7666 之间，逐项见 [结果表](../paired-randomization-review/paired-results.csv)。该对照同时改变总宽、头数与参数量，不能归因于单一因素。
 
-**方法说明**：15 次运行与归档的 42 次矩阵在同一条件下完成，逐 run 断言 `steps=3000`、`evaluated_pairs=1014`、`decode=beam(4)`、manifest 与参数量；15 次运行的验证集句子 ID 摘要相同（`b517c42b…`），与 42 次矩阵一致。对照组是**同批重训**的 `base`，三个种子与归档 base 逐位相同（18.609958 / 17.760984 / 17.874763）。但这一条只对 base、A、D、E 七个配置成立：独立复核的 42 对里有 18 对（全部来自 B、C 组）预测文本不同，单次最大差 0.593 BLEU，配置均值最大漂移 0.304 BLEU（见 `results/abcde/drift.md`）。因此只能说该配置可复现到六位小数，不能据此断言训练是确定性的、批次间零漂移。
+**方法说明**：15 次运行与归档的 42 次矩阵在同一条件下完成，逐 run 断言 `steps=3000`、`evaluated_pairs=1014`、`decode=beam(4)`、manifest 与参数量；15 次运行的验证集句子 ID 摘要相同（`b517c42b…`），与 42 次矩阵一致。对照组是**同批重训**的 `base`，三个种子与归档 base 逐位相同（18.609958 / 17.760984 / 17.874763）。逐一比较两批预测，base、A、D、E 共八个配置的三个种子均完全一致（24 对）。独立复核的 42 对里有 18 对（全部来自 B、C 组）预测文本不同，单次最大差 0.593 BLEU，配置均值最大漂移 0.304 BLEU（见 `results/abcde/drift.md`）。因此只能说该配置可复现到六位小数，不能据此断言训练是确定性的、批次间零漂移。
 
 ## 6. 讨论
 
