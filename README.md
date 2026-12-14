@@ -2,7 +2,7 @@
 
 **Final submission:** [Report PDF](results/abcde/report-v2.pdf) · [Report source](results/abcde/report-v2.md) · [Independent rerun](results/abcde/drift.md) · [Final paired statistics](results/paired-randomization-review/README.md).
 
-本项目在缩小规模下复现 Table 1（复杂度）、Table 2（参数量与计算成本）和 Table 3(A–E)（设计消融），并补做同宽、同参的头数切分对照。GitHub [release `v2.1`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.1) 为历史快照；当前报告以上方链接为准。
+本项目在缩小规模下复现 Table 1（复杂度）、Table 2（参数量与计算成本）和 Table 3(A–E)（设计消融），并补做同宽、同参的头数切分对照。GitHub [release `v2.1`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.1) 为历史快照；当前报告以上方链接为准。最近三天（12–14 日）的具体新增内容见文末「最近三天新增」一节。
 
 **Weeks 1–5（历史记录，见 [release `v1.0`](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v1.0)）：** The reduced-scale Table 3(A) experiment is complete. Eight heads scored higher than one head at all three seeds on both Multi30k training sets. The mean validation BLEU gain was +1.56 on 5,000 pairs and +0.97 on 2,500 pairs. [Full GitHub Actions run](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/actions/runs/46258735586) · [Result verification](results/week4/integration-check.md).
 
@@ -481,3 +481,57 @@ Eight heads won all six matched pairs in both environments. The mean advantage c
 - 入口：innov_matrix.py / .github/workflows/innov.yml / paired_stats.py
 - 最终结果见[配对随机化分析](results/paired-randomization-review/README.md)：宽 64，−0.72 BLEU（Holm p = 0.0016）；宽 128，+0.11 BLEU（Holm p = 0.5613，区间跨零）。[原分析](results/innov/report.md)留作历史记录。
 - 报告：results/abcde/report-v2.pdf（第 5.6 节）
+
+## 最近三天新增（2026-12-12 → 12-14）
+
+本节记录 12 月 12–14 日完成的工作。数字与 `results/paired-randomization-review/paired-results.csv`、`results/abcde/runs.csv` 同源，并与 `report-v2` 第 5.6 / 7 节保持一致。
+
+### 1. Table 1 / 2 / 3(A–E) 收口
+
+- **42 次矩阵**：14 配置 × 3 seeds，3,000 步、beam 4、全部 1,014 句。Actions run #2 墙钟 1 小时 24 分；`summary` 步骤因路径解析失败，表由 `ABCDE merge` 从同一批 artifact 重建（路径已修复）。
+- **独立复核 42 对**（`ABCDE matrix` #4）：24 对预测与 BLEU 逐位一致；其余 18 对全部来自 B、C 组，单次最大差 0.593 BLEU，配置均值最大漂移 +0.304 BLEU，排名不变（Spearman ρ = 1.000）。见 [drift.md](results/abcde/drift.md)。
+- **Table 1 第二次测量**：本机 Windows、4 线程、同一协议（d=128，n ∈ {16…1024}，reps=20，warmup=5）。按报告统一的三点口径（n=256/512/1024）复算：Windows 重测只有自注意力超出 15%（−17.2%），其余三项 ≤ 2.4%；GitHub Actions #4 重测四项均 ≤ 10.7%。28 个耗时点中 19 个落在 ±30% 内。见 [second-measurement/README.md](results/table1/second-measurement/README.md)。
+- **Table 2 独立复核**：6 组参数量、2 组 FLOPs 与归档逐字节一致，24 行理论成本全部复核通过；另做五轮 CPU 配对计时，给出共享 / 不共享权重的吞吐量与区间。见 [summary.md](results/table2/independent-20261213/summary.md)。
+
+### 2. 创新批次：等参切分（15 次）
+
+固定总投影宽度与参数量，只改“把一个宽头切成几个窄头”。四个 F 配置加同批重训 base，各 3 seeds：
+
+| 配置 | h | d_k = d_v | 总宽 | 参数量 | BLEU |
+|---|---:|---:|---:|---:|---:|
+| `base` | 8 | 16 | 128 | 2,929,056 | 18.08 |
+| `F_h1_dk16` | 1 | 16 | 16 | 2,409,936 | 16.64 |
+| `F_h2_dk16` | 2 | 16 | 32 | 2,484,096 | 16.91 |
+| `F_h4_dk16` | 4 | 16 | 64 | 2,632,416 | 18.02 |
+| `F_h1_dk64` | 1 | 64 | 64 | 2,632,416 | 18.74 |
+
+- 主对照（同宽 64、同参数 2,632,416）：4 头比 1 头低 **0.72 BLEU**，三个种子 −1.05 / −0.83 / −0.27，方向一致。
+- 宽 128 对照（归档 `A_h4` vs `A_h1`）：+0.11 BLEU，区间跨零，无法与零区分。
+- 结论：切分是否划算取决于总宽。宽 64 时每头 16 维已接近瓶颈；宽 128 时每头 32 维仍有余量。
+
+### 3. 统计口径升级：配对随机化 + Holm
+
+- 训练层：3 seeds 配对差，描述性 95% t 区间（df=2，t=4.303），只作描述。
+- 语料层：同一 1,014 句 ID 上 1,000 次配对 bootstrap 出区间（seed 1213）；9,999 次配对随机化出 p 值（seed 1214）；家族内 Holm 校正（主对照 2 项、次要对 7 项分开处理）。
+- 最终数字：
+
+| 对照 | ΔBLEU | 语料层 95% CI | Holm 校正 p |
+|---|---:|---|---:|
+| 宽 64：4 头 − 1 头 | −0.72 | [−1.12, −0.30] | 0.0016 |
+| 宽 128：4 头 − 1 头 | +0.11 | [−0.26, +0.50] | 0.5613 |
+| 宽 64：单头 − base | +0.66 | [+0.22, +1.08] | 0.0046 |
+
+- 复算入口：[paired_randomization.py](results/paired-randomization-review/paired_randomization.py)；结果表：[paired-results.csv](results/paired-randomization-review/paired-results.csv)。`results/innov/stats/` 保留早期 bootstrap 版本，只作历史记录。
+
+### 4. 两张终稿图
+
+- [图 1：固定每头宽度、改变头数](results/innov-review-1213/figure1-head-count.png) · [图 2：固定单头、加宽投影](results/innov-review-1213/figure2-single-head-width.png)
+- 图注集中在 [figures-caption.md](results/innov-review-1213/figures-caption.md)；作图数据为 `figure1-head-count.csv` 与 `figure2-single-head-width.csv`。
+- 图 2 的红色空心圈是 `F_h4_dk16`（与 `F_h1_dk64` 同宽同参），内嵌标注为最终值 −0.72 BLEU（[−1.12, −0.30]，Holm p = 0.0016）。
+
+### 5. 工程与流程
+
+- PR：#18 创新复核、#21 工作流加固（新增 25 个回归测试）、#22 Table 2 独立复核、#23 独立复现与漂移分析、#24 配对随机化与 Holm 校正、#26 报告与图注按最终统计收敛、#27 提交版 README 与 FLOPs 表述对齐。
+- Release：[v2.2](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.2) 为最终提交版（含本轮 README 与报告修订）；[v2.1](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v2.1) 为历史快照。Week 1–5 记录归档于 [v1.0](https://github.com/hellsad84/Programming-Tools-For-Machine-Learning-Project/releases/tag/v1.0)。
+- 报告：`report-v2.pdf` 已按最终统计重导，§5.6 含图 1 与图 2（PR #26 / #27）。
+- 复核说明：`results/innov-review-1213/README.md`（创新批次）与 `results/paired-randomization-review/README.md`（统计口径）。
